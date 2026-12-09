@@ -198,15 +198,15 @@ void display_render(const struct button_state *button_state,
   }
 
   if (button_state->in_settings_mode) {
-    snprintk(line1, sizeof(line1), "Settings mode");
+    snprintk(line1, sizeof(line1), "=== SETTINGS ===");
     snprintk(line2, sizeof(line2), "Wheel: %d cm", wheel_config->diameter_cm);
     snprintk(line3, sizeof(line3), "Btn1 +1  Btn2 -1");
-    snprintk(line4, sizeof(line4), "Double press B1 to exit");
+    snprintk(line4, sizeof(line4), "Dbl-press B1 exit");
   } else {
     int val_whole;
     unsigned int val_frac;
 
-    snprintk(line3, sizeof(line3), "Wheel: %d cm", wheel_config->diameter_cm);
+    line3[0] = '\0';
     if (battery_state == NULL || !battery_state->valid) {
       snprintk(line4, sizeof(line4), "BAT: N/A");
     } else {
