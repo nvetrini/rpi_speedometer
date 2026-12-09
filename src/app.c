@@ -40,6 +40,7 @@ static struct button_state button_state = {
     .settings_mode_changed = false,
     .diameter_changed = false,
     .diameter_value = DEFAULT_WHEEL_DIAMETER_CM,
+    .display_page = DISPLAY_PAGE_SPEED,
 };
 
 static struct wheel_config wheel_config = {
@@ -50,6 +51,8 @@ static struct runtime_state runtime_state = {
     .last_count = 0U,
     .total_distance_m = 0U,
     .last_speed_kmh = 0.0f,
+    .avg_speed_kmh = 0.0f,
+    .total_time_s = 0U,
 };
 
 #ifdef CONFIG_BATTERY_ENABLED
@@ -212,6 +215,13 @@ int app_run(void) {
                             &runtime_state.total_distance_m,
                             &runtime_state.last_speed_kmh);
     runtime_state.last_count = current_count;
+
+    /* Track total time and compute average speed */
+    runtime_state.total_time_s += REPORT_INTERVAL_MS / 1000U;
+    if (runtime_state.total_time_s > 0U) {
+      runtime_state.avg_speed_kmh =
+          ((float)runtime_state.total_distance_m / runtime_state.total_time_s) * 3.6f;
+    }
 
     /* Print status to console */
     console_print_status(current_count, runtime_state.last_speed_kmh,

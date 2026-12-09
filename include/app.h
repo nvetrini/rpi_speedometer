@@ -46,6 +46,15 @@
 #define LOG_BUFFER_SIZE          256
 #define DISPLAY_LINE_SIZE        32
 
+/* Display pages (cycled by button 2 in normal mode) */
+enum display_page {
+	DISPLAY_PAGE_SPEED,
+	DISPLAY_PAGE_AVG_SPEED,
+	DISPLAY_PAGE_DISTANCE,
+	DISPLAY_PAGE_BATTERY,
+	DISPLAY_PAGE_COUNT,
+};
+
 /* =========================================================================
  * DATA STRUCTURES
  * ========================================================================= */
@@ -66,6 +75,7 @@ struct button_state {
 	volatile bool settings_mode_changed;
 	volatile bool diameter_changed;
 	int diameter_value;
+	volatile enum display_page display_page;
 };
 
 /* Wheel configuration */
@@ -84,6 +94,8 @@ struct runtime_state {
 	uint32_t last_count;
 	uint32_t total_distance_m;
 	float last_speed_kmh;
+	float avg_speed_kmh;
+	uint32_t total_time_s;
 };
 
 /* =========================================================================

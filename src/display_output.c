@@ -203,22 +203,50 @@ void display_render(const struct button_state *button_state,
     snprintk(line3, sizeof(line3), "Btn1 +1  Btn2 -1");
     snprintk(line4, sizeof(line4), "Double press B1 to exit");
   } else {
-    speed_whole = (int)runtime_state->last_speed_kmh;
-    speed_frac =
-        (unsigned int)((runtime_state->last_speed_kmh - speed_whole) * 10.0f);
-    if (speed_frac > 9U) {
-      speed_frac = 9U;
-    }
+    int val_whole;
+    unsigned int val_frac;
 
-    snprintk(line1, sizeof(line1), "Speed: %d.%01u km/h", speed_whole,
-             speed_frac);
-    snprintk(line2, sizeof(line2), "Distance: %u m",
-             runtime_state->total_distance_m);
     snprintk(line3, sizeof(line3), "Wheel: %d cm", wheel_config->diameter_cm);
     if (battery_state == NULL || !battery_state->valid) {
       snprintk(line4, sizeof(line4), "BAT: N/A");
     } else {
       line4[0] = '\0';
+    }
+
+    switch (button_state->display_page) {
+    case DISPLAY_PAGE_AVG_SPEED:
+      val_whole = (int)runtime_state->avg_speed_kmh;
+      val_frac =
+          (unsigned int)((runtime_state->avg_speed_kmh - val_whole) * 10.0f);
+      if (val_frac > 9U) {
+        val_frac = 9U;
+      }
+      snprintk(line1, sizeof(line1), "Avg Speed");
+      snprintk(line2, sizeof(line2), "%d.%01u km/h", val_whole, val_frac);
+      break;
+    case DISPLAY_PAGE_DISTANCE:
+      snprintk(line1, sizeof(line1), "Distance");
+      snprintk(line2, sizeof(line2), "%u m", runtime_state->total_distance_m);
+      break;
+    case DISPLAY_PAGE_BATTERY:
+      snprintk(line1, sizeof(line1), "Battery");
+      if (battery_state != NULL && battery_state->valid) {
+        snprintk(line2, sizeof(line2), "%d%%", battery_state->percentage);
+      } else {
+        snprintk(line2, sizeof(line2), "N/A");
+      }
+      break;
+    case DISPLAY_PAGE_SPEED:
+    default:
+      speed_whole = (int)runtime_state->last_speed_kmh;
+      speed_frac =
+          (unsigned int)((runtime_state->last_speed_kmh - speed_whole) * 10.0f);
+      if (speed_frac > 9U) {
+        speed_frac = 9U;
+      }
+      snprintk(line1, sizeof(line1), "Speed");
+      snprintk(line2, sizeof(line2), "%d.%01u km/h", speed_whole, speed_frac);
+      break;
     }
   }
 

@@ -49,8 +49,12 @@ static void process_button_press(int button_idx)
 
 	int64_t now = k_uptime_get();
 
-	/* Debounce check */
+	/* Debounce: ignore any edge within DEBOUNCE_MS of the previous edge,
+	 * and reset the window on every edge seen (not just accepted ones).
+	 * This prevents late bounce edges from registering as a second press.
+	 */
 	if ((now - button_state_ptr->last_press_ms[button_idx]) < DEBOUNCE_MS) {
+		button_state_ptr->last_press_ms[button_idx] = now;
 		return;
 	}
 	button_state_ptr->last_press_ms[button_idx] = now;
@@ -74,12 +78,16 @@ static void process_button_press(int button_idx)
 		}
 		button_state_ptr->previous_press_time[button_idx] = now;
 	} else {
-		/* Button 2: single press decrements diameter in settings mode */
+		/* Button 2: in settings mode decrements diameter;
+		 * otherwise cycles display page */
 		if (button_state_ptr->in_settings_mode) {
 			wheel_config_ptr->diameter_cm =
 				MAX(wheel_config_ptr->diameter_cm - 1, MIN_WHEEL_DIAMETER_CM);
 			button_state_ptr->diameter_changed = true;
 			button_state_ptr->diameter_value = wheel_config_ptr->diameter_cm;
+		} else {
+			button_state_ptr->display_page =
+				(button_state_ptr->display_page + 1) % DISPLAY_PAGE_COUNT;
 		}
 	}
 }
@@ -120,6 +128,7 @@ int button_init(struct button_state *button_state, struct wheel_config *wheel_co
 	button_state->save_wheel_diameter_pending = false;
 	button_state->previous_press_time[0] = 0;
 	button_state->previous_press_time[1] = 0;
+	button_state->display_page = DISPLAY_PAGE_SPEED;
 
 	/* Initialize wheen config before adding callbacks */
 	wheel_config_ptr = wheel_config;
