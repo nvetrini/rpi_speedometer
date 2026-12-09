@@ -74,34 +74,36 @@ int display_init(void) {
   return 0;
 }
 
-#define BATTERY_ICON_W 16
+#define BATTERY_ICON_W 12
 #define BATTERY_ICON_H 8
-#define BATTERY_ICON_X 108
+#define BATTERY_ICON_X 116
 
 /* SH1106 is vertically tiled: each byte = one column of 8 pixels (bit 0 = top).
- * Battery body spans cols 0-12, nub at cols 14-15.
+ * Icon uses rows 1-6 (6 px tall, centered in the 8 px page).
+ * Col 0 = left wall, cols 1-8 = interior, col 9 = right wall, col 10 = gap,
+ * col 11 = nub.
  * 0x7E = bits 1-6 (body outline / full fill), 0x42 = bits 1,6 (top+bottom only),
  * 0x18 = bits 3-4 (nub).
  */
 static const uint8_t battery_icon_empty[BATTERY_ICON_W] = {
     0x7E, 0x42, 0x42, 0x42, 0x42, 0x42, 0x42, 0x42,
-    0x42, 0x42, 0x42, 0x42, 0x7E, 0x00, 0x18, 0x18,
+    0x42, 0x7E, 0x00, 0x18,
 };
 static const uint8_t battery_icon_low[BATTERY_ICON_W] = {
-    0x7E, 0x7E, 0x7E, 0x7E, 0x42, 0x42, 0x42, 0x42,
-    0x42, 0x42, 0x42, 0x42, 0x7E, 0x00, 0x18, 0x18,
+    0x7E, 0x7E, 0x7E, 0x42, 0x42, 0x42, 0x42, 0x42,
+    0x42, 0x7E, 0x00, 0x18,
 };
 static const uint8_t battery_icon_half[BATTERY_ICON_W] = {
-    0x7E, 0x7E, 0x7E, 0x7E, 0x7E, 0x7E, 0x42, 0x42,
-    0x42, 0x42, 0x42, 0x42, 0x7E, 0x00, 0x18, 0x18,
+    0x7E, 0x7E, 0x7E, 0x7E, 0x7E, 0x42, 0x42, 0x42,
+    0x42, 0x7E, 0x00, 0x18,
 };
 static const uint8_t battery_icon_high[BATTERY_ICON_W] = {
     0x7E, 0x7E, 0x7E, 0x7E, 0x7E, 0x7E, 0x7E, 0x7E,
-    0x7E, 0x42, 0x42, 0x42, 0x7E, 0x00, 0x18, 0x18,
+    0x42, 0x7E, 0x00, 0x18,
 };
 static const uint8_t battery_icon_full[BATTERY_ICON_W] = {
     0x7E, 0x7E, 0x7E, 0x7E, 0x7E, 0x7E, 0x7E, 0x7E,
-    0x7E, 0x7E, 0x7E, 0x7E, 0x7E, 0x00, 0x18, 0x18,
+    0x7E, 0x7E, 0x00, 0x18,
 };
 
 static const uint8_t *battery_icon_select(int percentage) {
@@ -213,11 +215,10 @@ void display_render(const struct button_state *button_state,
     snprintk(line2, sizeof(line2), "Distance: %u m",
              runtime_state->total_distance_m);
     snprintk(line3, sizeof(line3), "Wheel: %d cm", wheel_config->diameter_cm);
-    if (battery_state != NULL && battery_state->valid) {
-      snprintk(line4, sizeof(line4), "Battery: %d%%",
-               battery_state->percentage);
+    if (battery_state == NULL || !battery_state->valid) {
+      snprintk(line4, sizeof(line4), "BAT: N/A");
     } else {
-      snprintk(line4, sizeof(line4), "Battery: n/a");
+      line4[0] = '\0';
     }
   }
 
