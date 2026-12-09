@@ -74,6 +74,71 @@ int display_init(void) {
   return 0;
 }
 
+#define BATTERY_ICON_W 16
+#define BATTERY_ICON_H 8
+#define BATTERY_ICON_X 108
+
+/* SH1106 is vertically tiled: each byte = one column of 8 pixels (bit 0 = top).
+ * Battery body spans cols 0-12, nub at cols 14-15.
+ * 0x7E = bits 1-6 (body outline / full fill), 0x42 = bits 1,6 (top+bottom only),
+ * 0x18 = bits 3-4 (nub).
+ */
+static const uint8_t battery_icon_empty[BATTERY_ICON_W] = {
+    0x7E, 0x42, 0x42, 0x42, 0x42, 0x42, 0x42, 0x42,
+    0x42, 0x42, 0x42, 0x42, 0x7E, 0x00, 0x18, 0x18,
+};
+static const uint8_t battery_icon_low[BATTERY_ICON_W] = {
+    0x7E, 0x7E, 0x7E, 0x7E, 0x42, 0x42, 0x42, 0x42,
+    0x42, 0x42, 0x42, 0x42, 0x7E, 0x00, 0x18, 0x18,
+};
+static const uint8_t battery_icon_half[BATTERY_ICON_W] = {
+    0x7E, 0x7E, 0x7E, 0x7E, 0x7E, 0x7E, 0x42, 0x42,
+    0x42, 0x42, 0x42, 0x42, 0x7E, 0x00, 0x18, 0x18,
+};
+static const uint8_t battery_icon_high[BATTERY_ICON_W] = {
+    0x7E, 0x7E, 0x7E, 0x7E, 0x7E, 0x7E, 0x7E, 0x7E,
+    0x7E, 0x42, 0x42, 0x42, 0x7E, 0x00, 0x18, 0x18,
+};
+static const uint8_t battery_icon_full[BATTERY_ICON_W] = {
+    0x7E, 0x7E, 0x7E, 0x7E, 0x7E, 0x7E, 0x7E, 0x7E,
+    0x7E, 0x7E, 0x7E, 0x7E, 0x7E, 0x00, 0x18, 0x18,
+};
+
+static const uint8_t *battery_icon_select(int percentage) {
+  if (percentage < 0) {
+    percentage = 0;
+  }
+  if (percentage > 100) {
+    percentage = 100;
+  }
+  if (percentage <= 10) {
+    return battery_icon_empty;
+  }
+  if (percentage <= 35) {
+    return battery_icon_low;
+  }
+  if (percentage <= 60) {
+    return battery_icon_half;
+  }
+  if (percentage <= 85) {
+    return battery_icon_high;
+  }
+  return battery_icon_full;
+}
+
+static void draw_battery_icon(const struct device *dev, int16_t x, int16_t y,
+                              int percentage) {
+  const uint8_t *bmp = battery_icon_select(percentage);
+
+  struct display_buffer_descriptor desc = {
+      .buf_size = BATTERY_ICON_W,
+      .width = BATTERY_ICON_W,
+      .pitch = BATTERY_ICON_W,
+      .height = BATTERY_ICON_H,
+  };
+  display_write(dev, x, y, &desc, bmp);
+}
+
 static void display_print_lines(const char *line1, const char *line2,
                                 const char *line3, const char *line4) {
   int y = 0;
@@ -157,6 +222,12 @@ void display_render(const struct button_state *button_state,
   }
 
   display_print_lines(line1, line2, line3, line4);
+
+  if (!button_state->in_settings_mode && battery_state != NULL &&
+      battery_state->valid) {
+    draw_battery_icon(display_dev, BATTERY_ICON_X,
+                      3 * display_font_height, battery_state->percentage);
+  }
 }
 
 /**
