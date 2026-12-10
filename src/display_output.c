@@ -207,7 +207,6 @@ void display_render(const struct button_state *button_state,
     return;
   }
 
-  lines[2][0] = '\0';
   lines[3][0] = '\0';
 
   if (button_state->in_settings_mode) {
@@ -220,9 +219,8 @@ void display_render(const struct button_state *button_state,
     int val_whole;
     unsigned int val_frac;
 
-    if (battery_state == NULL || !battery_state->valid) {
-      snprintk(lines[3], sizeof(lines[3]), "BAT: N/A");
-    }
+    /* Line 1 is always a separator in normal mode */
+    snprintk(lines[1], sizeof(lines[1]), "----------------");
 
     switch (button_state->display_page) {
     case DISPLAY_PAGE_AVG_SPEED:
@@ -233,19 +231,19 @@ void display_render(const struct button_state *button_state,
         val_frac = 9U;
       }
       snprintk(lines[0], sizeof(lines[0]), "Avg Speed");
-      snprintk(lines[1], sizeof(lines[1]), "%d.%01u km/h", val_whole, val_frac);
+      snprintk(lines[2], sizeof(lines[2]), "%d.%01u km/h", val_whole, val_frac);
       break;
     case DISPLAY_PAGE_DISTANCE:
       snprintk(lines[0], sizeof(lines[0]), "Distance");
-      snprintk(lines[1], sizeof(lines[1]), "%u m",
+      snprintk(lines[2], sizeof(lines[2]), "%u m",
                runtime_state->total_distance_m);
       break;
     case DISPLAY_PAGE_BATTERY:
       snprintk(lines[0], sizeof(lines[0]), "Battery");
       if (battery_state != NULL && battery_state->valid) {
-        snprintk(lines[1], sizeof(lines[1]), "%d%%", battery_state->percentage);
+        snprintk(lines[2], sizeof(lines[2]), "%d%%", battery_state->percentage);
       } else {
-        snprintk(lines[1], sizeof(lines[1]), "N/A");
+        snprintk(lines[2], sizeof(lines[2]), "N/A");
       }
       break;
     case DISPLAY_PAGE_SPEED:
@@ -257,7 +255,7 @@ void display_render(const struct button_state *button_state,
         speed_frac = 9U;
       }
       snprintk(lines[0], sizeof(lines[0]), "Speed");
-      snprintk(lines[1], sizeof(lines[1]), "%d.%01u km/h", speed_whole,
+      snprintk(lines[2], sizeof(lines[2]), "%d.%01u km/h", speed_whole,
                speed_frac);
       break;
     }
@@ -265,8 +263,10 @@ void display_render(const struct button_state *button_state,
 
   display_print_lines(ptrs, 4);
 
-  if (!button_state->in_settings_mode && battery_state != NULL &&
-      battery_state->valid) {
+  /* Battery icon only on the battery page, on the last line */
+  if (!button_state->in_settings_mode &&
+      button_state->display_page == DISPLAY_PAGE_BATTERY &&
+      battery_state != NULL && battery_state->valid) {
     draw_battery_icon(display_dev, BATTERY_ICON_X,
                       3 * display_font_height, battery_state->percentage);
   }
