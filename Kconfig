@@ -43,6 +43,18 @@ config APP_SIMULATION
       simulate a button press, and set a fake battery voltage while
       running the app on native_sim.
 
+config APP_VERSION_MAJOR
+	int "Application major version"
+	default 1
+	help
+		Major version number displayed on the startup banner.
+
+config APP_VERSION_MINOR
+	int "Application minor version"
+	default 0
+	help
+		Minor version number displayed on the startup banner.
+
 endmenu
 
 source "Kconfig.zephyr"

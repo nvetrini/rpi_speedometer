@@ -174,6 +174,28 @@ static void display_print_lines(const char *line1, const char *line2,
 }
 
 /**
+ * @brief Show startup banner while the application initializes
+ */
+void display_show_banner(void) {
+  char line1[DISPLAY_LINE_SIZE];
+  char line2[DISPLAY_LINE_SIZE];
+  char line3[DISPLAY_LINE_SIZE];
+  char line4[DISPLAY_LINE_SIZE];
+
+  if (!display_initialized || display_dev == NULL) {
+    return;
+  }
+
+  snprintk(line1, sizeof(line1), "==========");
+  snprintk(line2, sizeof(line2), "RPi Speedo");
+  snprintk(line3, sizeof(line3), "v%d.%d",
+           CONFIG_APP_VERSION_MAJOR, CONFIG_APP_VERSION_MINOR);
+  snprintk(line4, sizeof(line4), "==========");
+
+  display_print_lines(line1, line2, line3, line4);
+}
+
+/**
  * @brief Render application state to display
  * @implements REQ-SW-501, REQ-SW-502, REQ-SW-503, REQ-SW-504, REQ-SW-505,
  * REQ-SW-506, REQ-SW-507
@@ -273,6 +295,8 @@ uint8_t display_get_font_height(void) { return display_font_height; }
 #else
 
 int display_init(void) { return 0; }
+
+void display_show_banner(void) {}
 
 void display_render(const struct button_state *button_state,
                     const struct wheel_config *wheel_config,

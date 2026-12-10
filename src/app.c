@@ -120,7 +120,8 @@ int app_run(void) {
     LOG_WRN("Display initialization failed: %d, continuing without display",
             -ret);
   } else {
-    queue_app_state_update();
+    /* Show banner while remaining modules initialize */
+    display_show_banner();
   }
 
   /* Initialize SD card for logging */

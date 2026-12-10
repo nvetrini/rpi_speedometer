@@ -18,6 +18,11 @@
 int display_init(void);
 
 /**
+ * @brief Show startup banner on display
+ */
+void display_show_banner(void);
+
+/**
  * @brief Render current status to display
  * @param button_state Pointer to button state
  * @param wheel_config Pointer to wheel configuration
