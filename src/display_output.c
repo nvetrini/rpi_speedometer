@@ -141,8 +141,9 @@ static void draw_battery_icon(const struct device *dev, int16_t x, int16_t y,
   display_write(dev, x, y, &desc, bmp);
 }
 
-static void display_print_lines(const char *line1, const char *line2,
-                                const char *line3, const char *line4) {
+#define DISPLAY_MAX_LINES 4
+
+static void display_print_lines(const char *const *lines, int num_lines) {
   int y = 0;
 
   if (display_dev == NULL || !display_initialized) {
@@ -151,23 +152,11 @@ static void display_print_lines(const char *line1, const char *line2,
 
   cfb_framebuffer_clear(display_dev, false);
 
-  if (line1 != NULL) {
-    cfb_print(display_dev, line1, 0, y);
-  }
-  y += display_font_height;
-
-  if (line2 != NULL) {
-    cfb_print(display_dev, line2, 0, y);
-  }
-  y += display_font_height;
-
-  if (line3 != NULL) {
-    cfb_print(display_dev, line3, 0, y);
-  }
-  y += display_font_height;
-
-  if (line4 != NULL) {
-    cfb_print(display_dev, line4, 0, y);
+  for (int i = 0; i < num_lines && i < DISPLAY_MAX_LINES; i++) {
+    if (lines[i] != NULL && lines[i][0] != '\0') {
+      cfb_print(display_dev, lines[i], 0, y);
+    }
+    y += display_font_height;
   }
 
   cfb_framebuffer_finalize(display_dev);
@@ -177,22 +166,23 @@ static void display_print_lines(const char *line1, const char *line2,
  * @brief Show startup banner while the application initializes
  */
 void display_show_banner(void) {
-  char line1[DISPLAY_LINE_SIZE];
-  char line2[DISPLAY_LINE_SIZE];
-  char line3[DISPLAY_LINE_SIZE];
-  char line4[DISPLAY_LINE_SIZE];
+  char lines[4][DISPLAY_LINE_SIZE];
+  const char *ptrs[4];
 
   if (!display_initialized || display_dev == NULL) {
     return;
   }
 
-  snprintk(line1, sizeof(line1), "==========");
-  snprintk(line2, sizeof(line2), "RPi Speedo");
-  snprintk(line3, sizeof(line3), "v%d.%d",
+  snprintk(lines[0], sizeof(lines[0]), "==========");
+  snprintk(lines[1], sizeof(lines[1]), "RPi Speedo");
+  snprintk(lines[2], sizeof(lines[2]), "v%d.%d",
            CONFIG_APP_VERSION_MAJOR, CONFIG_APP_VERSION_MINOR);
-  snprintk(line4, sizeof(line4), "==========");
+  snprintk(lines[3], sizeof(lines[3]), "==========");
+  for (int i = 0; i < 4; i++) {
+    ptrs[i] = lines[i];
+  }
 
-  display_print_lines(line1, line2, line3, line4);
+  display_print_lines(ptrs, 4);
 }
 
 /**
@@ -208,10 +198,8 @@ void display_render(const struct button_state *button_state,
                     const struct wheel_config *wheel_config,
                     const struct runtime_state *runtime_state,
                     const struct battery_state *battery_state) {
-  char line1[DISPLAY_LINE_SIZE];
-  char line2[DISPLAY_LINE_SIZE];
-  char line3[DISPLAY_LINE_SIZE];
-  char line4[DISPLAY_LINE_SIZE];
+  char lines[4][DISPLAY_LINE_SIZE];
+  const char *ptrs[4] = {lines[0], lines[1], lines[2], lines[3]};
   int speed_whole;
   unsigned int speed_frac;
 
@@ -219,20 +207,21 @@ void display_render(const struct button_state *button_state,
     return;
   }
 
+  lines[2][0] = '\0';
+  lines[3][0] = '\0';
+
   if (button_state->in_settings_mode) {
-    snprintk(line1, sizeof(line1), "=== SETTINGS ===");
-    snprintk(line2, sizeof(line2), "Wheel: %d cm", wheel_config->diameter_cm);
-    snprintk(line3, sizeof(line3), "Btn1 +1  Btn2 -1");
-    snprintk(line4, sizeof(line4), "Dbl-press B1 exit");
+    snprintk(lines[0], sizeof(lines[0]), "=== SETTINGS ===");
+    snprintk(lines[1], sizeof(lines[1]), "Wheel: %d cm",
+             wheel_config->diameter_cm);
+    snprintk(lines[2], sizeof(lines[2]), "Btn1 +1 Btn2 -1");
+    snprintk(lines[3], sizeof(lines[3]), "Dbl-press B1 exit");
   } else {
     int val_whole;
     unsigned int val_frac;
 
-    line3[0] = '\0';
     if (battery_state == NULL || !battery_state->valid) {
-      snprintk(line4, sizeof(line4), "BAT: N/A");
-    } else {
-      line4[0] = '\0';
+      snprintk(lines[3], sizeof(lines[3]), "BAT: N/A");
     }
 
     switch (button_state->display_page) {
@@ -243,19 +232,20 @@ void display_render(const struct button_state *button_state,
       if (val_frac > 9U) {
         val_frac = 9U;
       }
-      snprintk(line1, sizeof(line1), "Avg Speed");
-      snprintk(line2, sizeof(line2), "%d.%01u km/h", val_whole, val_frac);
+      snprintk(lines[0], sizeof(lines[0]), "Avg Speed");
+      snprintk(lines[1], sizeof(lines[1]), "%d.%01u km/h", val_whole, val_frac);
       break;
     case DISPLAY_PAGE_DISTANCE:
-      snprintk(line1, sizeof(line1), "Distance");
-      snprintk(line2, sizeof(line2), "%u m", runtime_state->total_distance_m);
+      snprintk(lines[0], sizeof(lines[0]), "Distance");
+      snprintk(lines[1], sizeof(lines[1]), "%u m",
+               runtime_state->total_distance_m);
       break;
     case DISPLAY_PAGE_BATTERY:
-      snprintk(line1, sizeof(line1), "Battery");
+      snprintk(lines[0], sizeof(lines[0]), "Battery");
       if (battery_state != NULL && battery_state->valid) {
-        snprintk(line2, sizeof(line2), "%d%%", battery_state->percentage);
+        snprintk(lines[1], sizeof(lines[1]), "%d%%", battery_state->percentage);
       } else {
-        snprintk(line2, sizeof(line2), "N/A");
+        snprintk(lines[1], sizeof(lines[1]), "N/A");
       }
       break;
     case DISPLAY_PAGE_SPEED:
@@ -266,13 +256,14 @@ void display_render(const struct button_state *button_state,
       if (speed_frac > 9U) {
         speed_frac = 9U;
       }
-      snprintk(line1, sizeof(line1), "Speed");
-      snprintk(line2, sizeof(line2), "%d.%01u km/h", speed_whole, speed_frac);
+      snprintk(lines[0], sizeof(lines[0]), "Speed");
+      snprintk(lines[1], sizeof(lines[1]), "%d.%01u km/h", speed_whole,
+               speed_frac);
       break;
     }
   }
 
-  display_print_lines(line1, line2, line3, line4);
+  display_print_lines(ptrs, 4);
 
   if (!button_state->in_settings_mode && battery_state != NULL &&
       battery_state->valid) {

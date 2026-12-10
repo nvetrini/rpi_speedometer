@@ -44,7 +44,7 @@
 
 /* Buffer sizes */
 #define LOG_BUFFER_SIZE          256
-#define DISPLAY_LINE_SIZE        32
+#define DISPLAY_LINE_SIZE        48
 
 /* Display pages (cycled by button 2 in normal mode) */
 enum display_page {
