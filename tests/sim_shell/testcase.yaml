@@ -1,0 +1,32 @@
+common:
+  tags:
+    - sim_shell
+    - native_sim
+    - pytest
+
+tests:
+  app.sim_shell:
+    tags:
+      - sim_shell
+      - integration
+    platform_allow:
+      - native_sim/native/64
+    integration_platforms:
+      - native_sim/native/64
+    harness: pytest
+    harness_config:
+      pytest_root:
+        - pytest/
+    timeout: 120
+    extra_args:
+      - EXTRA_DTC_OVERLAY_FILE=../../boards/native_sim_64.overlay
+    extra_configs:
+      - CONFIG_SERIAL=y
+      - CONFIG_UART_NATIVE_PTY=y
+      - CONFIG_UART_NATIVE_PTY_0_ON_STDINOUT=y
+      - CONFIG_SHELL=y
+      - CONFIG_SHELL_BACKEND_SERIAL=y
+      - CONFIG_APP_SIMULATION=y
+      - CONFIG_BATTERY_ENABLED=y
+      - CONFIG_DISPLAY_ENABLED=n
+      - CONFIG_SD_CARD_ENABLED=n

@@ -93,9 +93,16 @@ west flash
 ```
 
 ### Simulation Testing
+
+The `sim` shell commands are available on `native_sim` builds (gated behind
+`CONFIG_APP_SIMULATION`). Two ways to use them:
+
+**Manual interactive testing:**
 ```bash
 # Build with simulation support
-west build -b native_sim//64 -p
+west build -b native_sim//64 -p always . -- \
+  -DCONFIG_SERIAL=y -DCONFIG_APP_SIMULATION=y \
+  -DCONFIG_SHELL=y -DCONFIG_SHELL_BACKEND_SERIAL=y -DCONFIG_BATTERY_ENABLED=y
 
 # Run the application
 ./build/zephyr/zephyr.exe
@@ -110,6 +117,15 @@ alacritty -e screen /dev/pts/N  # Adjust pts number as needed
 # - sim button2       : Simulate button 2 press
 # - sim battery MV    : Set battery voltage to MV millivolts
 ```
+
+**Automated pytest harness (twister):**
+```bash
+# Run the sim_shell pytest suite on native_sim
+west twister -T tests/sim_shell -p native_sim/native/64
+```
+The pytest harness (`tests/sim_shell/pytest/test_sim_shell.py`) uses Zephyr's
+`twister_harness.Shell` to send `sim` commands over serial and assert responses.
+Add new test functions there when adding new `sim` commands.
 
 ## Devicetree Configuration
 
@@ -257,7 +273,12 @@ struct runtime_state {
     ├── test_storage/      # Storage/NVS tests
     ├── test_sd_card/      # SD card filesystem tests
     ├── test_speed_calculator/ # Speed calculation tests
-    └── test_display/      # Display tests
+    ├── test_display/      # Display tests
+    └── sim_shell/         # Pytest harness: serial-driven sim command tests
+        ├── testcase.yaml  # Twister config (harness: pytest)
+        ├── prj.conf       # native_sim app config
+        ├── src/main.c     # App entry point
+        └── pytest/        # twister_harness.Shell tests
 ```
 
 ## Testing Framework
@@ -301,6 +322,7 @@ tests/test_<module>/
 | SD Card | `test_sd_card.c`, `mocks.c` | Filesystem mount, file I/O, directory creation, error codes |
 | Speed Calculator | `test_speed_calculator.c` | Speed/distance algorithms, parameter variations |
 | Display | `test_display.c`, `mocks.c` | Rendering logic, state management |
+| Sim Shell | `test_sim_shell.py` (pytest) | Serial-driven `sim` commands via twister_harness on native_sim |
 
 ### Mocking Strategy
 
@@ -324,6 +346,9 @@ west twister -p . -T tests --platform native_sim/native/64 --test-pattern "test_
 # Run with verbose output
 west twister -p . -T tests --platform native_sim/native/64 -v
 
+# Run the sim_shell pytest harness (serial-driven integration tests)
+west twister -T tests/sim_shell -p native_sim/native/64
+
 # Manual build and run
 west build -b native_sim/native/64 .
 ./build/zephyr/zephyr.exe
@@ -339,6 +364,18 @@ west build -b native_sim/native/64 .
 6. **Update parent CMakeLists.txt**: Add `add_subdirectory(test_<new_module>)`
 7. **Update configuration**: Add test-specific Kconfig options to `tests/prj_test.conf`
 8. **Update twister.yml**: Add test scenarios for the new module
+
+### Pytest Harness Tests (serial-driven, native_sim only)
+
+For integration tests that drive the app via shell commands on `native_sim`:
+
+1. **Create test directory**: `mkdir -p tests/<name>/src tests/<name>/pytest`
+2. **Add CMakeLists.txt**: Set `KCONFIG_ROOT` to the app root, build the full app sources
+3. **Add prj.conf**: Enable `CONFIG_SERIAL`, `CONFIG_SHELL`, `CONFIG_APP_SIMULATION`, etc.
+4. **Add testcase.yaml**: Set `harness: pytest`, `platform_allow: native_sim/native/64`,
+   `harness_config.pytest_root`, and `extra_configs` for serial/shell
+5. **Write pytest tests**: Use `from twister_harness import Shell`, call `shell.exec_command()`
+6. **Run**: `west twister -T tests/<name> -p native_sim/native/64`
 
 ### Test Assertions
 

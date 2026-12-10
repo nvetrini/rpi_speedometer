@@ -3,3 +3,4 @@ twister-out*/
 .cache
 .vscode
 .*
+__pycache__/
