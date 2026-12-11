@@ -175,14 +175,24 @@ int app_run(void) {
     k_msleep(REPORT_INTERVAL_MS);
 
 #ifdef CONFIG_BATTERY_ENABLED
-    /* Sample battery voltage periodically */
-    battery_sample_counter++;
-    if (battery_sample_counter >= BATTERY_SAMPLE_INTERVAL_S) {
-      int battery_ret = battery_read(battery_ptr);
+    /* Poll for completed async battery read */
+    if (battery_ptr != NULL && battery_read_done()) {
+      int battery_ret = battery_finish_read(battery_ptr);
       if (battery_ret < 0) {
-        LOG_ERR("Battery read failed: %d", battery_ret);
+        LOG_ERR("Battery result processing failed: %d", battery_ret);
       } else {
         console_print_battery(battery_ptr->percentage);
+      }
+    }
+
+    /* Start a new async battery read periodically */
+    battery_sample_counter++;
+    if (battery_sample_counter >= BATTERY_SAMPLE_INTERVAL_S) {
+      if (battery_ptr != NULL) {
+        int battery_ret = battery_start_read();
+        if (battery_ret < 0 && battery_ret != -EBUSY) {
+          LOG_ERR("Battery async read start failed: %d", battery_ret);
+        }
       }
       battery_sample_counter = 0;
     }

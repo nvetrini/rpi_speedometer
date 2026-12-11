@@ -20,11 +20,28 @@
 __must_check int battery_init(void);
 
 /**
- * @brief Read battery voltage and update state
+ * @brief Start an asynchronous battery ADC read
+ *
+ * Initiates a non-blocking ADC conversion. Use battery_read_done() to
+ * poll for completion, then battery_finish_read() to process the result.
+ *
+ * @return 0 on success, -EBUSY if a read is already in progress,
+ *         negative errno on failure
+ */
+__must_check int battery_start_read(void);
+
+/**
+ * @brief Check if the asynchronous ADC read has completed (non-blocking)
+ * @return true if the conversion finished, false if still in progress
+ */
+bool battery_read_done(void);
+
+/**
+ * @brief Process the completed ADC result and update battery state
  * @param battery_state Pointer to battery state structure to update
  * @return 0 on success, negative errno on failure
  */
-__must_check int battery_read(struct battery_state *battery_state);
+__must_check int battery_finish_read(struct battery_state *battery_state);
 
 /**
  * @brief Convert ADC value to battery voltage

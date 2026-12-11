@@ -19,6 +19,12 @@ LOG_MODULE_REGISTER(battery);
 static const struct adc_dt_spec battery_adc =
 	ADC_DT_SPEC_GET_BY_IDX(USER_NODE, 0);
 
+/* Async read state */
+static int16_t adc_value;
+static struct k_poll_signal async_sig;
+static bool read_in_progress;
+static struct k_poll_event async_evt;
+
 /**
  * @brief Initialize battery ADC
  * @implements REQ-SW-401
@@ -29,22 +35,19 @@ int battery_init(void)
 	if (!device_is_ready(battery_adc.dev)) {
 		return -ENODEV;
 	}
+	k_poll_signal_init(&async_sig);
+	async_evt = (struct k_poll_event)K_POLL_EVENT_INITIALIZER(
+		K_POLL_TYPE_SIGNAL, K_POLL_MODE_NOTIFY_ONLY, &async_sig);
+	read_in_progress = false;
 	return 0;
 }
 
 /**
- * @brief Read battery voltage and update state
- *
- * Battery must be already initialized via a successful call to
- * battery_init() prior to calling this function.
- *
- * @implements REQ-SW-401, REQ-SW-402, REQ-SW-410
- * @param battery_state Pointer to battery state structure to update
- * @return 0 on success, negative errno on failure
+ * @brief Start an asynchronous battery ADC read
+ * @implements REQ-SW-401, REQ-SW-402
  */
-int battery_read(struct battery_state *battery_state)
+int battery_start_read(void)
 {
-	int16_t adc_value;
 	struct adc_sequence sequence = {
 		.channels = BIT(battery_adc.channel_id),
 		.buffer = &adc_value,
@@ -52,11 +55,46 @@ int battery_read(struct battery_state *battery_state)
 		.resolution = 12,
 	};
 
-	int ret = adc_read(battery_adc.dev, &sequence);
+	if (read_in_progress) {
+		return -EBUSY;
+	}
+
+	k_poll_signal_reset(&async_sig);
+
+	int ret = adc_read_async_dt(&battery_adc, &sequence, &async_sig);
 	if (ret < 0) {
-		LOG_ERR("Battery ADC read error: %d", ret);
+		LOG_ERR("Battery ADC async read failed: %d", ret);
 		return ret;
 	}
+
+	read_in_progress = true;
+	return 0;
+}
+
+/**
+ * @brief Check if async read completed (non-blocking)
+ * @implements REQ-SW-410
+ */
+bool battery_read_done(void)
+{
+	if (!read_in_progress) {
+		return false;
+	}
+	/* Non-blocking poll */
+	return k_poll(&async_evt, 1, K_NO_WAIT) == 0;
+}
+
+/**
+ * @brief Process completed async read and update battery state
+ * @implements REQ-SW-402, REQ-SW-410
+ */
+int battery_finish_read(struct battery_state *battery_state)
+{
+	if (!read_in_progress) {
+		return -EAGAIN;
+	}
+
+	read_in_progress = false;
 
 	float battery_voltage = battery_adc_to_voltage(adc_value);
 	int percentage = battery_voltage_to_percentage(battery_voltage);

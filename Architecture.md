@@ -100,17 +100,21 @@ int button_count(void);  // inline
 **Interface:**
 ```c
 int battery_init(void);
-int battery_read(struct battery_state *battery_state);
+int battery_start_read(void);   /* non-blocking, starts async ADC conversion */
+bool battery_read_done(void);   /* non-blocking poll for completion */
+int battery_finish_read(struct battery_state *battery_state); /* process result */
 float battery_adc_to_voltage(int16_t adc_value);
 int battery_voltage_to_percentage(float voltage);
 ```
 
 **Details:**
-- Reads from ADC channel 0 (GPIO 26 on Pico)
+- Reads from ADC channel 0 (GPIO 26 on Pico) via `adc_read_async_dt()` (CONFIG_ADC_ASYNC)
 - 12-bit ADC with 3.3V reference
 - Applies voltage divider ratio (3/2) for 2xAA batteries
 - Linear approximation: 2.0V = 0%, 3.0V = 100%
 - Clamps percentage to 0-100 range
+- Async pattern: `battery_start_read()` initiates conversion, main loop polls
+  `battery_read_done()` each iteration, `battery_finish_read()` processes result
 
 ---
 
