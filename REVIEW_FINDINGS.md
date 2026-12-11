@@ -51,26 +51,19 @@
 
 ## 3. Performance Issues
 
-### 3.1 Display renders unconditionally every loop iteration
-- **File**: `src/display_output.c` / `src/app.c`
-- **Issue**: `display_render()` called every 1000ms even when state hasn't changed
-- **Impact**: Unnecessary I2C traffic and power consumption
-- **Severity**: MEDIUM
-- **Fix**: Track previous rendered state; skip if unchanged
-
-### 3.2 Battery read blocks main loop
+### 3.1 Battery read blocks main loop
 - **File**: `src/app.c`
 - **Issue**: `battery_read()` is a synchronous ADC read in the main loop
 - **Severity**: MEDIUM (only fires every 60s)
 - **Fix**: Use async ADC or dedicated thread
 
-### 3.3 `fs_sync()` on every SD write
+### 3.2 `fs_sync()` on every SD write
 - **File**: `src/storage.c:213`
 - **Issue**: Syncs flash after each log line (once per second)
 - **Severity**: MEDIUM
 - **Fix**: Batch writes; sync periodically
 
-### 3.4 Work queue used for same-thread display updates
+### 3.3 Work queue used for same-thread display updates
 - **File**: `src/app.c`
 - **Issue**: `k_work` adds latency for display render called from the same thread
 - **Severity**: LOW
@@ -119,6 +112,7 @@
 - SD card Kconfig: fixed via `SD_CARD_ENABLED` imply chain
 - Missing `<math.h>`: fixed
 - Missing button/display/sim tests: fixed
+- Unnecessary display refresh every loop: fixed via `display_state_changed()`
 
 ### Remaining open items
 All remaining findings are LOW or MEDIUM severity — no critical blockers.

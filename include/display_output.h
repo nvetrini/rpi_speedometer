@@ -35,6 +35,31 @@ void display_render(const struct button_state *button_state,
 		const struct battery_state *battery_state);
 
 /**
+ * @brief Check if display state changed since last call
+ *
+ * Compares current state against an internal snapshot. On first call
+ * (or after display_reset_snapshot()) always returns true.
+ * Updates the snapshot when state differs.
+ *
+ * @param button_state Pointer to button state
+ * @param wheel_config Pointer to wheel configuration
+ * @param runtime_state Pointer to runtime state
+ * @param battery_state Pointer to battery state (may be NULL)
+ * @return true if state changed and display should re-render
+ */
+bool display_state_changed(const struct button_state *button_state,
+		const struct wheel_config *wheel_config,
+		const struct runtime_state *runtime_state,
+		const struct battery_state *battery_state);
+
+/**
+ * @brief Reset the display state snapshot
+ *
+ * Forces the next display_state_changed() call to return true.
+ */
+void display_reset_snapshot(void);
+
+/**
  * @brief Check if display is available
  * @return true if display is initialized and ready
  */

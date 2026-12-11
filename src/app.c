@@ -58,10 +58,11 @@ static struct runtime_state runtime_state = {
 #ifdef CONFIG_BATTERY_ENABLED
 static struct battery_state battery_state = {
     .percentage = -1,
-
     .valid = false,
 };
 #endif
+/* Non-NULL only when battery support is compiled in AND init succeeded */
+static struct battery_state *battery_ptr = NULL;
 
 static void app_state_work_handler(struct k_work *work);
 
@@ -81,12 +82,11 @@ static void app_state_work_handler(struct k_work *work) {
   }
 
   if (display_is_available()) {
-#ifdef CONFIG_BATTERY_ENABLED
-    display_render(&button_state, &wheel_config, &runtime_state,
-                   &battery_state);
-#else
-    display_render(&button_state, &wheel_config, &runtime_state, NULL);
-#endif
+    if (display_state_changed(&button_state, &wheel_config, &runtime_state,
+                              battery_ptr)) {
+      display_render(&button_state, &wheel_config, &runtime_state,
+                     battery_ptr);
+    }
   }
 }
 
@@ -122,6 +122,7 @@ int app_run(void) {
   } else {
     /* Show banner while remaining modules initialize */
     display_show_banner();
+    display_reset_snapshot();
   }
 
   /* Initialize SD card for logging */
@@ -143,8 +144,10 @@ int app_run(void) {
   /* Initialize battery monitoring */
   ret = battery_init();
   if (ret < 0) {
-    LOG_ERR("Battery initialization failed: %d", -ret);
-    return ret;
+    LOG_WRN("Battery initialization failed: %d, continuing without battery",
+            -ret);
+  } else {
+    battery_ptr = &battery_state;
   }
 #endif
 
@@ -175,11 +178,11 @@ int app_run(void) {
     /* Sample battery voltage periodically */
     battery_sample_counter++;
     if (battery_sample_counter >= BATTERY_SAMPLE_INTERVAL_S) {
-      int battery_ret = battery_read(&battery_state);
+      int battery_ret = battery_read(battery_ptr);
       if (battery_ret < 0) {
         LOG_ERR("Battery read failed: %d", battery_ret);
       } else {
-        console_print_battery(battery_state.percentage);
+        console_print_battery(battery_ptr->percentage);
       }
       battery_sample_counter = 0;
     }

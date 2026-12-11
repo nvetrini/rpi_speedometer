@@ -4,3 +4,4 @@ twister-out*/
 .vscode
 .*
 __pycache__/
+flash.bin

@@ -14,6 +14,7 @@
 #include <zephyr/display/cfb.h>
 #include <zephyr/logging/log.h>
 #include <zephyr/sys/printk.h>
+#include <string.h>
 
 LOG_MODULE_REGISTER(display);
 
@@ -23,6 +24,20 @@ LOG_MODULE_REGISTER(display);
 static const struct device *display_dev;
 static uint8_t display_font_height;
 static bool display_initialized = false;
+
+/* Snapshot of last rendered state for change detection */
+struct display_snapshot {
+	bool valid;
+	bool in_settings_mode;
+	enum display_page display_page;
+	int diameter_cm;
+	float last_speed_kmh;
+	float avg_speed_kmh;
+	uint32_t total_distance_m;
+	int battery_percentage;
+	bool battery_valid;
+};
+static struct display_snapshot snapshot;
 
 /**
  * @brief Initialize display
@@ -71,7 +86,44 @@ int display_init(void) {
   }
 
   display_initialized = true;
+  snapshot.valid = false;
   return 0;
+}
+
+bool display_state_changed(const struct button_state *button_state,
+			   const struct wheel_config *wheel_config,
+			   const struct runtime_state *runtime_state,
+			   const struct battery_state *battery_state)
+{
+	struct display_snapshot cur;
+
+	cur.valid = true;
+	cur.in_settings_mode = button_state->in_settings_mode;
+	cur.display_page = button_state->display_page;
+	cur.diameter_cm = wheel_config->diameter_cm;
+	cur.last_speed_kmh = runtime_state->last_speed_kmh;
+	cur.avg_speed_kmh = runtime_state->avg_speed_kmh;
+	cur.total_distance_m = runtime_state->total_distance_m;
+	cur.battery_percentage =
+		(battery_state != NULL) ? battery_state->percentage : -1;
+	cur.battery_valid = (battery_state != NULL) && battery_state->valid;
+
+	if (!snapshot.valid) {
+		snapshot = cur;
+		return true;
+	}
+
+	if (memcmp(&snapshot, &cur, sizeof(cur)) != 0) {
+		snapshot = cur;
+		return true;
+	}
+
+	return false;
+}
+
+void display_reset_snapshot(void)
+{
+	snapshot.valid = false;
 }
 
 #define BATTERY_ICON_W 12
@@ -288,6 +340,20 @@ uint8_t display_get_font_height(void) { return display_font_height; }
 int display_init(void) { return 0; }
 
 void display_show_banner(void) {}
+
+bool display_state_changed(const struct button_state *button_state,
+			   const struct wheel_config *wheel_config,
+			   const struct runtime_state *runtime_state,
+			   const struct battery_state *battery_state)
+{
+	ARG_UNUSED(button_state);
+	ARG_UNUSED(wheel_config);
+	ARG_UNUSED(runtime_state);
+	ARG_UNUSED(battery_state);
+	return true;
+}
+
+void display_reset_snapshot(void) {}
 
 void display_render(const struct button_state *button_state,
                     const struct wheel_config *wheel_config,
