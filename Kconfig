@@ -55,6 +55,15 @@ config APP_VERSION_MINOR
 	help
 		Minor version number displayed on the startup banner.
 
+config APP_SD_SYNC_INTERVAL_WRITES
+	int "Number of log writes between SD card syncs"
+	default 10
+	help
+		How many log lines to write before calling fs_sync() to flush
+		data to the SD card. Higher values reduce SD wear and latency
+		but increase potential data loss on power failure.
+		Set to 1 to sync after every write.
+
 endmenu
 
 source "Kconfig.zephyr"

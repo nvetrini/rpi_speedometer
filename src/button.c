@@ -3,7 +3,7 @@
  *
  * Handles button input with debouncing and settings mode management.
  * Button 1: Double-press toggles settings mode, single press increments diameter
- * Button 2: Single press decrements diameter in settings mode
+ * Button 2: Decrements diameter in settings mode; cycles display page in normal mode
  *
  * @implements REQ-HW-020, REQ-HW-021, REQ-HW-022, REQ-HW-023, REQ-SW-301,
  *             REQ-SW-302, REQ-SW-303, REQ-SW-304, REQ-SW-305, REQ-SW-306,

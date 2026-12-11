@@ -35,6 +35,7 @@ struct fs_mount_t sd_fs_mount = {
 static struct fs_file_t log_file;
 static char log_file_path[32];
 static bool log_initialized = false;
+static uint32_t write_count;
 #endif
 
 /* Settings handler */
@@ -210,9 +211,14 @@ void storage_log_write(const char *msg)
 	ret = fs_write(&log_file, msg, len);
 	if (ret < 0) {
 		LOG_ERR("Failed to write to log file: %d", ret);
-	} else {
-		/* Ensure data is written to disk */
+		return;
+	}
+
+	/* Sync to disk periodically to reduce SD card wear */
+	write_count++;
+	if (write_count >= CONFIG_APP_SD_SYNC_INTERVAL_WRITES) {
 		fs_sync(&log_file);
+		write_count = 0;
 	}
 }
 #endif

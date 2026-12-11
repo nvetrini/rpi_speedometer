@@ -8,15 +8,7 @@
 
 ## 1. Bugs / Correctness
 
-### 1.1 `button.c` header comment stale — LOW
-- **File**: `src/button.c:6`
-- **Issue**: Says "Button 2: Single press decrements diameter in settings mode"
-  but button 2 also cycles display pages in normal mode.
-
-### 1.2 `AGENTS.md` wrong file reference — LOW
-- **File**: `AGENTS.md:55`
-- **Issue**: `BATTERY_SAMPLE_INTERVAL_S` listed as located in `main.c`; it is
-  defined in `include/app.h`.
+No open findings — doc fixes for button.c header and AGENTS.md applied.
 
 ---
 
@@ -64,10 +56,7 @@
 
 ## 4. Performance
 
-### 4.1 `fs_sync()` on every SD write — MEDIUM
-- `src/storage.c`: syncs flash after each 1-second log line. Batch or sync periodically.
-
-### 4.2 Work queue for same-thread display updates — LOW
+### 4.1 Work queue for same-thread display updates — LOW
 - `src/app.c`: `k_work` adds latency; could call `display_render()` directly.
 
 ---

@@ -210,6 +210,7 @@ bool storage_log_available(void);
 - SD card: SPI-based, FAT filesystem (elm-fat)
 - Logs to `/SD:/logs/app.log`
 - Creates directory if it doesn't exist
+- Syncs to disk every `CONFIG_APP_SD_SYNC_INTERVAL_WRITES` (default 10) writes
 - NVS: Saves wheel diameter to flash storage partition
 - Settings subtree: `wheel_diameter`
 - Log messages include timestamp (uptime in ms)
