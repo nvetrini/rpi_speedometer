@@ -41,9 +41,9 @@ int wheel_sensor_init(struct wheel_sensor_state *sensor_state)
 		return ret;
 	}
 
-	/* Configure interrupt - use both edges to catch all transitions */
+	/* Configure interrupt - trigger on active edge only (one pulse per magnet pass) */
 	ret = gpio_pin_interrupt_configure_dt(&wheel_sensor,
-				GPIO_INT_EDGE_BOTH);
+				GPIO_INT_EDGE_TO_ACTIVE);
 	if (ret != 0) {
 		return ret;
 	}
@@ -87,8 +87,11 @@ void wheel_sensor_triggered(const struct device *dev,
 
 	int64_t now = k_uptime_get();
 
-	/* Debounce check */
+	/* Debounce: ignore any edge within DEBOUNCE_MS of the previous edge,
+	 * and reset the window on every edge seen (not just accepted ones).
+	 */
 	if ((now - sensor_state_ptr->last_trigger_ms) < DEBOUNCE_MS) {
+		sensor_state_ptr->last_trigger_ms = now;
 		return;
 	}
 

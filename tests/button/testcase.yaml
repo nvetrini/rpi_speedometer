@@ -1,0 +1,24 @@
+common:
+  tags:
+    - unit
+    - application
+    - button
+
+tests:
+  app.button:
+    tags:
+      - button
+      - input
+    platform_allow:
+      - native_sim/native/64
+    integration_platforms:
+      - native_sim/native/64
+    min_ram: 8
+    timeout: 30
+    extra_args:
+      - EXTRA_DTC_OVERLAY_FILE=../../boards/native_sim_64.overlay
+    extra_configs:
+      - CONFIG_GPIO_EMUL=y
+      - CONFIG_SERIAL=y
+      - CONFIG_UART_NATIVE_PTY=y
+      - CONFIG_UART_NATIVE_PTY_0_ON_STDINOUT=y

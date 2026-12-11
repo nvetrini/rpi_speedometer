@@ -143,13 +143,12 @@ ZTEST(display_test, test_display_various_battery_states)
     /* Test different battery states */
     struct {
         int percentage;
-        float voltage;
         bool valid;
     } test_states[] = {
-        {0, BATTERY_MIN_V, true},
-        {50, (BATTERY_MIN_V + BATTERY_MAX_V) / 2.0f, true},
-        {100, BATTERY_MAX_V, true},
-        {-1, 0.0f, false} /* Invalid state */
+        {0, true},
+        {50, true},
+        {100, true},
+        {-1, false} /* Invalid state */
     };
 
     for (int i = 0; i < ARRAY_SIZE(test_states); i++) {

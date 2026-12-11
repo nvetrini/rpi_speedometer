@@ -34,14 +34,15 @@ The original monolithic `main.c` file (732 lines) has been decomposed into **8 f
 
 **Key Types:**
 - `struct wheel_sensor_state` - Atomic revolution counter with debounce tracking
-- `struct button_state` - Button press tracking and settings mode state
+- `struct button_state` - Button press tracking, settings mode state, display page
 - `struct wheel_config` - Wheel diameter configuration
-- `struct battery_state` - Battery voltage and percentage
-- `struct runtime_state` - Speed and distance tracking
+- `struct battery_state` - Battery percentage and validity flag
+- `struct runtime_state` - Speed, distance, average speed, total time tracking
+- `enum display_page` - Display page selector (Speed, Avg Speed, Distance, Battery)
 
 **Constants:**
 - `MIN/MAX/DEFAULT_WHEEL_DIAMETER_CM`
-- `DEBOUNCE_MS`, `REPORT_INTERVAL_MS`, `MODE_SWITCH_DELAY_MS`
+- `DEBOUNCE_MS`, `REPORT_INTERVAL_MS`, `MODE_SWITCH_DELAY_MS`, `BATTERY_SAMPLE_INTERVAL_S`
 - `BATTERY_MIN_V`, `BATTERY_MAX_V`, `VOLTAGE_DIVIDER_RATIO`
 - `LOG_BUFFER_SIZE`, `DISPLAY_LINE_SIZE`
 
@@ -78,17 +79,16 @@ uint32_t wheel_sensor_get_count(const struct wheel_sensor_state *sensor_state);
 
 **Interface:**
 ```c
-int button_init(struct button_state *button_state);
-void button_set_wheel_config(struct wheel_config *wheel_config);
+int button_init(struct button_state *button_state, struct wheel_config *wheel_config);
 int button_count(void);  // inline
 ```
 
 **Details:**
 - Configures two GPIO buttons from devicetree
-- Button 1: Double-press (within 500ms) toggles settings mode; single press increments diameter
-- Button 2: Single press decrements diameter (in settings mode only)
-- 50ms debounce on all button presses
-- Static callbacks `button1_pressed()` and `button2_pressed()` handle interrupts
+- Button 1: Double-press (within 500ms) toggles settings mode; single press increments diameter in settings mode
+- Button 2: In settings mode, decrements diameter; in normal mode, cycles display page (Speed → Avg Speed → Distance → Battery)
+- 50ms debounce on all button presses (timer reset on every edge seen)
+- Unified callback `button_pressed()` handles both buttons via `CONTAINER_OF`
 
 ---
 
@@ -145,19 +145,23 @@ float speed_calculator_speed_kmh(float distance_m, float time_s);
 **Interface:**
 ```c
 int display_init(void);
+void display_show_banner(void);
 void display_render(const struct button_state *button_state,
     const struct wheel_config *wheel_config,
     const struct runtime_state *runtime_state,
     const struct battery_state *battery_state);
 bool display_is_available(void);
+uint8_t display_get_font_height(void);
 ```
 
 **Details:**
-- Uses Character Framebuffer (CFB) API
-- Displays 4 lines: speed, distance, wheel diameter, battery
-- In settings mode: shows settings instructions
+- Uses Character Framebuffer (CFB) API with built-in font1016 (10x16 px, 4 lines)
+- Startup banner shown during initialization (app version from Kconfig)
+- Normal mode: page-based display (Speed / Avg Speed / Distance / Battery) with heading + separator + data layout
+- Battery icon (12x8 bitmap) drawn via `display_write()` only on Battery page
+- Settings mode: shows wheel diameter adjustment UI
+- App version via `CONFIG_APP_VERSION_MAJOR` / `CONFIG_APP_VERSION_MINOR` Kconfig
 - Conditional compilation: disabled when `CONFIG_DISPLAY` not set
-- Font height auto-detected or defaults to 8px
 
 ---
 
@@ -172,10 +176,8 @@ void console_print_status(uint32_t current_count, float speed_kmh,
     uint32_t total_distance_m, int wheel_diameter_cm);
 void console_print_settings_mode(bool in_settings_mode, int diameter_cm);
 void console_print_diameter(int diameter_cm);
-void console_print_battery(int percentage, float voltage);
+void console_print_battery(int percentage);
 void console_print_init(int diameter_cm);
-void console_print_error(const char *msg, int errno_code);
-void console_print_warning(const char *msg, int errno_code);
 ```
 
 **Details:**
@@ -231,9 +233,11 @@ int app_run(void);  // Called from main()
 - Main loop:
   - Sleeps for `REPORT_INTERVAL_MS` (1000ms)
   - Samples battery every `BATTERY_SAMPLE_INTERVAL_S` (60s)
+  - Computes average speed from total distance / total time
   - In settings mode: only updates display
   - Normal mode: calculates speed, prints status, logs to SD
 - Uses work queue for display updates and settings save
+- Shows startup banner on display during initialization
 
 ---
 
@@ -366,16 +370,7 @@ storage.c
 
 ## Migration Notes
 
-The original monolithic `main.c` (732 lines) has been split into:
-- `app.c`: 130 lines (coordination)
-- `wheel_sensor.c`: 70 lines
-- `button.c`: 120 lines
-- `battery.c`: 60 lines
-- `speed_calculator.c`: 50 lines
-- `display_output.c`: 130 lines
-- `console_output.c`: 50 lines
-- `storage.c`: 130 lines
-
-**Total:** ~740 lines across 8 files, plus clean interfaces
-
-All functionality from the original implementation is preserved.
+The original monolithic `main.c` (732 lines) has been split into modular files.
+All functionality from the original implementation is preserved and extended
+with display, buttons, battery monitoring, SD card logging, NVS settings,
+display pages, and simulation shell commands.

@@ -5,6 +5,7 @@ find_package(Zephyr REQUIRED HINTS $ENV{ZEPHYR_BASE})
 
 # Include all test subdirectories
 add_subdirectory(wheel_sensor)
+add_subdirectory(button)
 add_subdirectory(battery)
 add_subdirectory(storage)
 add_subdirectory(sd_card)

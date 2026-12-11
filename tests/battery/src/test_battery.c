@@ -95,7 +95,6 @@ ZTEST(battery_test, test_battery_state_initialization)
 
     /* Verify default values */
     zassert_equal(state.percentage, 0, "Default percentage should be 0");
-    zassert_equal(state.voltage, 0.0f, "Default voltage should be 0.0");
     zassert_false(state.valid, "Default valid flag should be false");
 }
 
