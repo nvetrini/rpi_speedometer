@@ -14,7 +14,6 @@
 #include <zephyr/display/cfb.h>
 #include <zephyr/logging/log.h>
 #include <zephyr/sys/printk.h>
-#include <string.h>
 
 LOG_MODULE_REGISTER(display);
 
@@ -27,7 +26,6 @@ static bool display_initialized = false;
 
 /* Snapshot of last rendered state for change detection */
 struct display_snapshot {
-	bool valid;
 	bool in_settings_mode;
 	enum display_page display_page;
 	int diameter_cm;
@@ -38,6 +36,20 @@ struct display_snapshot {
 	bool battery_valid;
 };
 static struct display_snapshot snapshot;
+static bool snapshot_valid;
+
+static bool snapshot_equal(const struct display_snapshot *a,
+			   const struct display_snapshot *b)
+{
+	return a->in_settings_mode == b->in_settings_mode &&
+	       a->display_page == b->display_page &&
+	       a->diameter_cm == b->diameter_cm &&
+	       a->last_speed_kmh == b->last_speed_kmh &&
+	       a->avg_speed_kmh == b->avg_speed_kmh &&
+	       a->total_distance_m == b->total_distance_m &&
+	       a->battery_percentage == b->battery_percentage &&
+	       a->battery_valid == b->battery_valid;
+}
 
 /**
  * @brief Initialize display
@@ -86,7 +98,7 @@ int display_init(void) {
   }
 
   display_initialized = true;
-  snapshot.valid = false;
+  snapshot_valid = false;
   return 0;
 }
 
@@ -97,7 +109,6 @@ bool display_state_changed(const struct button_state *button_state,
 {
 	struct display_snapshot cur;
 
-	cur.valid = true;
 	cur.in_settings_mode = button_state->in_settings_mode;
 	cur.display_page = button_state->display_page;
 	cur.diameter_cm = wheel_config->diameter_cm;
@@ -108,12 +119,13 @@ bool display_state_changed(const struct button_state *button_state,
 		(battery_state != NULL) ? battery_state->percentage : -1;
 	cur.battery_valid = (battery_state != NULL) && battery_state->valid;
 
-	if (!snapshot.valid) {
+	if (!snapshot_valid) {
 		snapshot = cur;
+		snapshot_valid = true;
 		return true;
 	}
 
-	if (memcmp(&snapshot, &cur, sizeof(cur)) != 0) {
+	if (!snapshot_equal(&snapshot, &cur)) {
 		snapshot = cur;
 		return true;
 	}
@@ -123,7 +135,7 @@ bool display_state_changed(const struct button_state *button_state,
 
 void display_reset_snapshot(void)
 {
-	snapshot.valid = false;
+	snapshot_valid = false;
 }
 
 #define BATTERY_ICON_W 12

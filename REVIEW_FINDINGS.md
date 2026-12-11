@@ -2,112 +2,113 @@
 
 **Reviewer**: Mistral Vibe
 **Project**: Wheel Sensor Speedometer (Zephyr RTOS / Raspberry Pi Pico)
-**Status**: Updated after code review round 2. Fixed items from the 2024 review
-  have been removed. Only current, open findings are listed below.
+**Round**: 3 — after async ADC, display snapshot, button tests, and doc updates.
 
 ---
 
-## 1. Testing Gaps
+## 1. Bugs / Correctness
 
-### 1.1 Console module has no dedicated unit tests
-- **Missing**: Tests for `console_output.c` output formatting and message construction
-- **Mitigation**: Partially covered by `tests/sim_shell/` pytest integration tests
-- **Severity**: LOW
+### 1.1 `button.c` header comment stale — LOW
+- **File**: `src/button.c:6`
+- **Issue**: Says "Button 2: Single press decrements diameter in settings mode"
+  but button 2 also cycles display pages in normal mode.
 
-### 1.2 Wheel sensor and battery tests don't exercise real ISR delivery
-- **Files**: `tests/wheel_sensor/src/test_wheel_sensor.c`, `tests/battery/src/test_battery.c`
-- **Issue**: Tests manipulate state directly instead of driving GPIO/ADC emulators through the real ISR path
-- **Mitigation**: The sim_shell pytest harness drives real GPIO emul interrupts for button paths
-- **Severity**: LOW
-
-### 1.3 Storage tests don't verify real NVS persistence
-- **File**: `tests/storage/src/test_storage.c`
-- **Issue**: Only tests bounds checking and mock-based init; no actual flash round-trip
-- **Severity**: LOW
+### 1.2 `AGENTS.md` wrong file reference — LOW
+- **File**: `AGENTS.md:55`
+- **Issue**: `BATTERY_SAMPLE_INTERVAL_S` listed as located in `main.c`; it is
+  defined in `include/app.h`.
 
 ---
 
-## 2. Code Quality Issues
+## 2. Testing Gaps
 
-### 2.1 Magic numbers
-| File | Issue | Fix |
-|------|-------|-----|
-| `display_output.c` | Hardcoded `10.0f` multiplier for speed fraction | Use named constant |
-| `battery.c` | Hardcoded `3.3f` and `4095.0f` for ADC conversion | Use named constants |
-| `speed_calculator.c` | FIXME: float precision loss for large revolution counts (>2^24) | Use `uint64_t` intermediate (deferred) |
+### 2.1 Console module has no dedicated unit tests — LOW
+- Mitigation: partially covered by `tests/sim_shell/` pytest integration tests.
 
-### 2.2 Error handling inconsistencies
-- **File**: `src/storage.c`
-- **Issue**: Lines 88, 97, 104 log `-ret` while lines 129+ log `ret` for the same negative-errno pattern
-- **Severity**: LOW
+### 2.2 Wheel sensor and battery tests don't exercise real ISR delivery — LOW
+- Tests manipulate state directly; sim_shell pytest drives real GPIO emul for
+  button paths but not for wheel sensor or ADC.
 
-### 2.3 Style inconsistencies
-- Mixed `LOG_MODULE_REGISTER` usage across files
-- Mixed `snprintk` / `printk` usage
-- Inconsistent `__must_check` attributes
-- **Severity**: LOW
+### 2.3 Storage tests don't verify real NVS persistence — LOW
+- Only bounds checking and mock-based init; no flash round-trip.
+
+### 2.4 Battery async API not covered by unit tests — LOW
+- `battery_start_read()` / `battery_read_done()` / `battery_finish_read()` have
+  no ztest coverage; only the pure conversion functions are tested.
 
 ---
 
-## 3. Performance Issues
+## 3. Code Quality
 
-### 3.1 `fs_sync()` on every SD write
-- **File**: `src/storage.c:213`
-- **Issue**: Syncs flash after each log line (once per second)
-- **Severity**: MEDIUM
-- **Fix**: Batch writes; sync periodically
+### 3.1 Magic numbers
+| File | Issue |
+|------|-------|
+| `display_output.c` | Hardcoded `10.0f` for speed fraction |
+| `battery.c` | Hardcoded `3.3f` / `4095.0f` for ADC conversion |
+| `speed_calculator.c` | FIXME: float precision for >2^24 revolutions (deferred) |
 
-### 3.2 Work queue used for same-thread display updates
-- **File**: `src/app.c`
-- **Issue**: `k_work` adds latency for display render called from the same thread
-- **Severity**: LOW
-- **Fix**: Call `display_render()` directly; reserve work queue for ISR context
+### 3.2 Error logging inconsistency — LOW
+- `src/storage.c`: lines 88/97/104 log `-ret`, lines 129+ log `ret`.
 
----
+### 3.3 Style inconsistencies — LOW
+- Mixed `LOG_MODULE_REGISTER`, `snprintk`/`printk`, `__must_check` usage.
 
-## 4. Architectural Issues
+### 3.4 `console_print_init()` blocks 2s — LOW
+- `src/console_output.c`: hardcoded `k_sleep(K_MSEC(2000))` waiting for USB CDC.
 
-### 4.1 Button module directly modifies wheel config
-- **File**: `src/button.c`
-- **Issue**: ISR writes `wheel_config.diameter_cm` directly, violating separation of concerns
-- **Severity**: MEDIUM
-- **Fix**: Use callback or event mechanism
-
-### 4.2 Shared state: some button_state fields are non-volatile
-- **File**: `include/app.h`
-- **Issue**: `previous_press_time[]` and `diameter_value` are non-volatile but accessed from both ISR and main thread. On Cortex-M0+ aligned 32-bit access is atomic so practical risk is low, but thread-safety is undocumented
-- **Severity**: LOW
-- **Fix**: Document M0+ atomicity guarantees or make all shared fields volatile/atomic
-
-### 4.3 Duplicate wheel diameter storage
-- **Files**: `include/app.h` — both `wheel_config.diameter_cm` and `button_state.diameter_value`
-- **Severity**: LOW
-- **Fix**: Use single source of truth
-
-### 4.4 No devicetree node existence validation
-- **Issue**: Modules rely on `device_is_ready()` only; missing nodes could fail silently
-- **Severity**: LOW
+### 3.5 `sim wheel` blocks shell — LOW
+- `src/sim_shell.c` `cmd_wheel()` loops with `k_msleep()` inside the shell handler,
+  blocking all other shell commands for the duration.
 
 ---
 
-## 5. Summary
+## 4. Performance
 
-| Category | Status | Score (1-10) |
-|----------|--------|--------------|
-| Functionality | Solid | 8/10 |
-| Test Coverage | Good (ztest + pytest harness) | 8/10 |
-| Code Quality | Good, minor inconsistencies | 7/10 |
-| Performance | Acceptable, optimizable | 8/10 |
-| Architecture | Reasonable, minor coupling | 8/10 |
+### 4.1 `fs_sync()` on every SD write — MEDIUM
+- `src/storage.c`: syncs flash after each 1-second log line. Batch or sync periodically.
 
-### Previously critical issues — all resolved
-- Wheel diameter unit inconsistency: fixed (66 cm correct)
-- Headers not in `include/`: fixed
-- SD card Kconfig: fixed via `SD_CARD_ENABLED` imply chain
-- Missing `<math.h>`: fixed
-- Missing button/display/sim tests: fixed
-- Unnecessary display refresh every loop: fixed via `display_state_changed()`
-- Battery blocking ADC read: fixed via `adc_read_async_dt()`
+### 4.2 Work queue for same-thread display updates — LOW
+- `src/app.c`: `k_work` adds latency; could call `display_render()` directly.
+
+---
+
+## 5. Architecture
+
+### 5.1 Button ISR directly modifies wheel config — MEDIUM
+- `src/button.c`: ISR writes `wheel_config.diameter_cm`. Use callback/event instead.
+
+### 5.2 Non-volatile shared fields in `button_state` — LOW
+- `previous_press_time[]`, `diameter_value` accessed from ISR + main. Safe on M0+
+  (aligned 32-bit) but undocumented.
+
+### 5.3 Duplicate diameter storage — LOW
+- Both `wheel_config.diameter_cm` and `button_state.diameter_value`.
+
+### 5.4 No devicetree node validation — LOW
+- Only `device_is_ready()` checks; missing nodes fail silently.
+
+---
+
+## 6. Summary
+
+| Category | Score (1-10) |
+|----------|--------------|
+| Functionality | 8/10 |
+| Test Coverage | 8/10 |
+| Code Quality | 7/10 |
+| Performance | 8/10 |
+| Architecture | 8/10 |
+
+### Resolved since round 2
+- Display redraw every loop → `display_state_changed()` snapshot
+- Battery blocking ADC → `adc_read_async_dt()` async poll
+- Wheel sensor debounce + edge mode fixed
+- Battery/display test build failures fixed
+- Button ztests added
+- Docs (Architecture.md, AGENTS.md partially) updated
+
+### New finding this round
+- **1.1**: `memcmp` on uninitialized snapshot padding (MEDIUM, easy fix)
 
 ### Remaining open items
-All remaining findings are LOW or MEDIUM severity — no critical blockers.
+All LOW/MEDIUM severity — no critical blockers.
