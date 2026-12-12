@@ -1,155 +1,2056 @@
 [DOCUMENT]
 TITLE: Wheel Sensor Speedometer Specification
 UID: zephyr-rpi-speedometer
-VERSION: 1.0
-DATE: 2026-09-04
+VERSION: 3.0
+DATE: 2026-12-12
 CLASSIFICATION: Public
 PREFIX: REQ
 ROOT: True
 
+[GRAMMAR]
+ELEMENTS:
+- TAG: SECTION
+  PROPERTIES:
+    IS_COMPOSITE: True
+  FIELDS:
+  - TITLE: UID
+    TYPE: String
+    REQUIRED: False
+  - TITLE: LEVEL
+    TYPE: String
+    REQUIRED: False
+  - TITLE: PREFIX
+    TYPE: String
+    REQUIRED: False
+  - TITLE: TITLE
+    TYPE: String
+    REQUIRED: True
+- TAG: TEXT
+  FIELDS:
+  - TITLE: UID
+    TYPE: String
+    REQUIRED: False
+  - TITLE: STATEMENT
+    TYPE: String
+    REQUIRED: True
+- TAG: REQUIREMENT
+  FIELDS:
+  - TITLE: UID
+    TYPE: String
+    REQUIRED: True
+  - TITLE: TITLE
+    TYPE: String
+    REQUIRED: False
+  - TITLE: STATEMENT
+    TYPE: String
+    REQUIRED: True
+  - TITLE: STATUS
+    TYPE: SingleChoice(Confirmed, Unresolved)
+    REQUIRED: True
+  - TITLE: RATIONALE
+    TYPE: String
+    REQUIRED: False
+  - TITLE: COMMENT
+    TYPE: String
+    REQUIRED: False
+  RELATIONS:
+  - TYPE: Parent
+  - TYPE: Child
+  - TYPE: File
+
 [[SECTION]]
-TITLE: Hardware Requirements
+TITLE: Introduction, Conventions, and Traceability
 
 [REQUIREMENT]
-UID: REQ-HW-001
-TITLE: Target Platform Support
+UID: REQ-DOC-001
+TITLE: Purpose of this document
 STATEMENT: >>>
-The application SHALL target the Raspberry Pi Pico (RP2040) microcontroller
-as the primary hardware platform.
+This document SHALL specify the complete set of requirements for the
+Wheel Sensor Speedometer: an embedded bicycle-computer application running
+on Zephyr RTOS, targeting the Raspberry Pi Pico (RP2040), that measures
+wheel speed and distance from a revolution sensor and provides user
+configuration, an OLED display, console output, battery monitoring, and
+SD card logging.
+<<<
+STATUS: Confirmed
+COMMENT: >>>
+Derived from: speedometer.sdoc v1.0 draft, Architecture.md, AGENTS.md,
+README.md, schema.md, Kconfig, prj.conf, the devicetree overlays under
+boards/, and the sources under src/.
 <<<
 
 [REQUIREMENT]
-UID: REQ-HW-002
-TITLE: Simulation Platform Support
+UID: REQ-DOC-002
+TITLE: Status conventions
 STATEMENT: >>>
-The application SHALL support Native POSIX simulation (native_sim//64)
-for development and testing purposes.
+Every requirement in this document SHALL carry a STATUS with one of two
+values:
+
+- Confirmed: the requirement is supported by consistent evidence in the
+  source material and the implementation.
+- Unresolved: the requirement, or an important system property, is
+  ambiguous, contradictory between sources, or missing; a decision is
+  required before the requirement can be considered agreed.
+
+Unresolved requirements SHALL be resolved (decided and re-statused)
+before the specification is baselined for release.
+<<<
+STATUS: Confirmed
+COMMENT: >>>
+Unresolved items are intentional: they highlight gaps and conflicts found
+between the drafted specification, the architecture documents, and the
+actual implementation, rather than hiding them.
 <<<
 
 [REQUIREMENT]
-UID: REQ-HW-010
-TITLE: Reed Switch Support
+UID: REQ-DOC-003
+TITLE: Identifier scheme, layering, and code traceability
 STATEMENT: >>>
-The system SHALL support reed switch sensors for wheel revolution detection.
-<<<
+Requirements SHALL be organized in two layers:
 
-[REQUIREMENT]
-UID: REQ-HW-012
-TITLE: Wheel Sensor GPIO Connection
-STATEMENT: >>>
-The wheel sensor SHALL be connected to GPIO pin 16 (GPIO0 pin 8)
-on the Raspberry Pi Pico.
-<<<
+- High-level requirements (REQ-SYS): system objectives stating what
+  the product SHALL do for its user.
+- Detailed requirements (REQ-HW, REQ-SW, REQ-VER): hardware,
+  software, and verification requirements stating conditions the
+  implementation SHALL satisfy.
 
-[REQUIREMENT]
-UID: REQ-HW-013
-TITLE: Wheel Sensor Configuration
-STATEMENT: >>>
-The wheel sensor input SHALL use ACTIVE_LOW configuration with
-internal PULL_UP resistor.
+Each detailed requirement SHALL reference its high-level requirement(s)
+through Parent relations; a detailed requirement with no parent is a
+platform, process, or documentation constraint. Identifiers SHALL follow
+the scheme REQ-<AREA>-<NNN> with the areas: HW (hardware), SYS (system
+objectives), SW (software; grouped by subsystem: 0xx application, 1xx
+wheel sensor, 2xx speed calculator, 3xx buttons, 4xx battery, 5xx
+display, 6xx storage, 7xx console, 8xx simulation), and VER
+(verification). The source code annotates implementing functions with
+'@implements REQ-...-NNN' tags; the identifiers in this document SHALL be
+kept consistent with those tags.
 <<<
-
-[REQUIREMENT]
-UID: REQ-HW-020
-TITLE: Button Count
-STATEMENT: >>>
-The system SHALL provide two user buttons for configuration and navigation.
-<<<
-
-[REQUIREMENT]
-UID: REQ-HW-021
-TITLE: Button 1 Connection
-STATEMENT: >>>
-Button 1 SHALL be connected to GPIO pin 17 (GPIO0 pin 9) on the Raspberry Pi Pico.
-<<<
-
-[REQUIREMENT]
-UID: REQ-HW-022
-TITLE: Button 2 Connection
-STATEMENT: >>>
-Button 2 SHALL be connected to GPIO pin 18 (GPIO0 pin 10) on the Raspberry Pi Pico.
-<<<
-
-[REQUIREMENT]
-UID: REQ-HW-023
-TITLE: Button Configuration
-STATEMENT: >>>
-Both buttons SHALL use ACTIVE_LOW configuration with internal PULL_UP resistors.
-<<<
-
-[REQUIREMENT]
-UID: REQ-HW-030
-TITLE: Display Support
-STATEMENT: >>>
-The system SHALL support SH1106 OLED display for user interface.
-<<<
-
-[REQUIREMENT]
-UID: REQ-HW-031
-TITLE: Display Interface
-STATEMENT: >>>
-The display SHALL be connected via I2C interface.
-<<<
-
-[REQUIREMENT]
-UID: REQ-HW-040
-TITLE: Battery ADC Channel
-STATEMENT: >>>
-The system SHALL monitor battery voltage via ADC channel 0 (GPIO 26).
-<<<
-
-[REQUIREMENT]
-UID: REQ-HW-041
-TITLE: ADC Resolution
-STATEMENT: >>>
-The ADC SHALL use 12-bit resolution for battery voltage measurement.
-<<<
-
-[REQUIREMENT]
-UID: REQ-HW-042
-TITLE: Voltage Divider Circuit
-STATEMENT: >>>
-The system SHALL use a voltage divider circuit for battery monitoring.
-<<<
-
-[REQUIREMENT]
-UID: REQ-HW-050
-TITLE: SD Card Interface
-STATEMENT: >>>
-The system SHALL support SD card storage via SPI1 interface.
-<<<
-
-[REQUIREMENT]
-UID: REQ-HW-051
-TITLE: SD Card Chip Select
-STATEMENT: >>>
-The SD card chip select (CS) SHALL be connected to GPIO 17.
-<<<
-
-[REQUIREMENT]
-UID: REQ-HW-052
-TITLE: NVS Storage
-STATEMENT: >>>
-The system SHALL use Non-Volatile Storage (NVS) for persistent configuration.
-<<<
-
-[REQUIREMENT]
-UID: REQ-HW-053
-TITLE: Storage Partition
-STATEMENT: >>>
-The system SHALL reserve a 16KB storage partition at offset 0x20000 for NVS.
+STATUS: Confirmed
+COMMENT: >>>
+Source files under src/ already carry @implements annotations
+referencing these UIDs; tests/sim_shell extends the 8xx group.
 <<<
 
 [[/SECTION]]
 
 [[SECTION]]
-TITLE: Software Requirements
+TITLE: High-Level Requirements (System Objectives)
+
+[REQUIREMENT]
+UID: REQ-SYS-001
+TITLE: Core measurement function
+STATEMENT: >>>
+The system SHALL measure wheel revolutions using a GPIO-interrupt-driven
+sensor and SHALL derive from them, once per second, the current speed in
+km/h and the total accumulated distance in meters, based on the
+configured wheel diameter.
+<<<
+STATUS: Confirmed
+
+[REQUIREMENT]
+UID: REQ-SYS-002
+TITLE: User-configurable wheel size
+STATEMENT: >>>
+The system SHALL allow the user to configure the wheel diameter in
+centimeters within the range 10 to 100 cm (default 66 cm) using the two
+hardware buttons, and SHALL persist the configured value in non-volatile
+storage so that it survives power cycles.
+<<<
+STATUS: Confirmed
+
+[REQUIREMENT]
+UID: REQ-SYS-003
+TITLE: Real-time user interface
+STATEMENT: >>>
+The system SHALL present current speed, average speed, total distance,
+and battery charge on a page-cycled OLED display, and SHALL provide a
+settings mode for wheel diameter adjustment.
+<<<
+STATUS: Confirmed
+
+[REQUIREMENT]
+UID: REQ-SYS-004
+TITLE: Trip logging
+STATEMENT: >>>
+The system SHALL record periodic trip data (timestamp, revolution count,
+speed, distance, wheel diameter) to a log file on an SD card, when an SD
+card is available.
+<<<
+STATUS: Confirmed
+
+[REQUIREMENT]
+UID: REQ-SYS-005
+TITLE: Battery monitoring as an optional feature
+STATEMENT: >>>
+The system SHALL support battery voltage monitoring and charge-level
+display as a compile-time optional feature (CONFIG_BATTERY_ENABLED). When
+the feature is disabled, the system SHALL operate normally and the display
+SHALL indicate battery state as not available.
+<<<
+STATUS: Unresolved
+RATIONALE: >>>
+Gap/conflict: Kconfig defines BATTERY_ENABLED with 'default n', but
+AGENTS.md and boards/native_sim.conf comments state it is enabled by
+default, and prj.conf does not set it. The intended default (enabled or
+disabled for a battery-powered bicycle computer) must be decided.
+<<<
+
+[REQUIREMENT]
+UID: REQ-SYS-006
+TITLE: Simulation-based development
+STATEMENT: >>>
+The system SHALL run unchanged on the native_sim (64-bit) platform with
+emulated GPIO/ADC inputs, and SHALL provide shell commands to simulate
+sensor, button, and battery inputs for development and automated testing
+without physical hardware.
+<<<
+STATUS: Confirmed
+
+[REQUIREMENT]
+UID: REQ-SYS-007
+TITLE: Trip data persistence
+STATEMENT: >>>
+The intended persistence behaviour of trip data (total distance, ride
+time, revolution count) across power cycles is UNKNOWN: the current
+implementation resets all trip values at boot and persists only the wheel
+diameter. The specification MUST decide whether trip data (a) resets at
+every power cycle (trip computer semantics), or (b) accumulates
+permanently (odometer semantics).
+<<<
+STATUS: Unresolved
+RATIONALE: >>>
+No source document specifies trip-data lifetime. README/AGENTS describe
+"total distance traveled" without stating whether it survives reboot.
+Implementation: runtime_state is zero-initialized at boot; only
+wheel_diameter is stored in NVS.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-SYS-001
+
+[REQUIREMENT]
+UID: REQ-SYS-008
+TITLE: Average speed semantics
+STATEMENT: >>>
+The intended definition of average speed is UNKNOWN: the implementation
+computes average speed as total distance / total elapsed system uptime
+(including periods with no motion). The specification MUST decide whether
+average speed shall include stationary time (current behaviour), or be
+computed over moving time only (typical bicycle-computer semantics).
+<<<
+STATUS: Unresolved
+RATIONALE: >>>
+app.c increments total_time_s every report interval regardless of wheel
+motion. For a bike computer this typically over-reports riding effort;
+not documented in any source.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-SYS-001
+
+[REQUIREMENT]
+UID: REQ-SYS-009
+TITLE: Speed resolution and minimum indication
+STATEMENT: >>>
+The system SHALL compute speed over a fixed 1000 ms report interval from
+whole-revolution counts. Consequently the speed indication SHALL be
+quantized to one wheel revolution per interval (e.g. 7.5 km/h steps for a
+66 cm wheel) and speeds below one revolution per interval SHALL read
+0.0 km/h. Any requirement for finer resolution (e.g. sub-revolution pulse
+timing) is NOT specified and MUST be decided.
+<<<
+STATUS: Unresolved
+RATIONALE: >>>
+Implementation counts revolutions per 1 s interval; no pulse-period-based
+speed measurement exists. Neither draft nor architecture documents state
+a speed accuracy or resolution requirement.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-SYS-001
+
+[REQUIREMENT]
+UID: REQ-SYS-010
+TITLE: Maximum measurable revolution rate
+STATEMENT: >>>
+The maximum wheel revolution rate the system MUST accept without loss
+(e.g. maximum riding speed) is NOT specified. The implementation implies
+an upper bound of one accepted edge per 50 ms debounce window (20
+rev/s = 150 km/h at 66 cm diameter); whether this is an agreed limit is
+UNKNOWN.
+<<<
+STATUS: Unresolved
+RATIONALE: >>>
+Debounce (REQ-SW-103) silently discards edges closer than 50 ms; no
+source document specifies a max-speed or max-pulse-rate requirement.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-SYS-001
+
+[REQUIREMENT]
+UID: REQ-SYS-011
+TITLE: Verifiability and test support
+STATEMENT: >>>
+The system SHALL be verifiable: each software module SHALL have an
+automated test suite runnable on native_sim, the simulation shell SHALL
+be exercisable through automated serial-driven tests, and filesystem
+tests SHALL exercise real filesystem operations.
+<<<
+STATUS: Confirmed
+
+[REQUIREMENT]
+UID: REQ-SYS-012
+TITLE: Console visibility
+STATEMENT: >>>
+The system SHALL report status, configuration changes, and significant
+events on a serial console (USB CDC-ACM on the Pico), at log levels that
+keep periodic output unobtrusive during normal operation.
+<<<
+STATUS: Confirmed
+
+[[/SECTION]]
+
+[[SECTION]]
+TITLE: Detailed Requirements - Hardware
+
+[REQUIREMENT]
+UID: REQ-HW-001
+TITLE: Target Platform Support
+STATEMENT: >>>
+The application SHALL target the Raspberry Pi Pico (RP2040 dual-core
+Cortex-M0+) microcontroller as the primary hardware platform.
+<<<
+STATUS: Confirmed
+
+[REQUIREMENT]
+UID: REQ-HW-002
+TITLE: Simulation Platform Support
+STATEMENT: >>>
+The application SHALL support Native POSIX simulation
+(native_sim/native/64) for development and testing purposes.
+<<<
+STATUS: Confirmed
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-SYS-006
+
+[REQUIREMENT]
+UID: REQ-HW-003
+TITLE: Console transport
+STATEMENT: >>>
+On the Raspberry Pi Pico the console output SHALL be provided over USB
+CDC-ACM (USB device stack with CDC-ACM class initialized at boot); the
+hardware UART0 SHALL be disabled for console use.
+<<<
+STATUS: Confirmed
+COMMENT: >>>
+prj.conf: CONFIG_USB_DEVICE_STACK_NEXT=y, CONFIG_USBD_CDC_ACM_CLASS=y,
+CONFIG_CDC_ACM_SERIAL_INITIALIZE_AT_BOOT=y; overlay: chosen console =
+cdc_acm_uart0, uart0 disabled, CONFIG_SERIAL left disabled.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-SYS-012
+
+[REQUIREMENT]
+UID: REQ-HW-010
+TITLE: Reed Switch Support
+STATEMENT: >>>
+The system SHALL support reed switch sensors for wheel revolution
+detection: the sensor SHALL pull the input line to ground when the wheel
+magnet passes, with the line otherwise held high by an internal pull-up.
+<<<
+STATUS: Confirmed
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-SYS-001
+
+[REQUIREMENT]
+UID: REQ-HW-011
+TITLE: Hall-effect sensor support
+STATEMENT: >>>
+The system SHALL also support open-collector Hall-effect wheel sensors
+using the same input configuration as the reed switch (active-low,
+pull-up), without software changes.
+<<<
+STATUS: Confirmed
+COMMENT: >>>
+AGENTS.md/README: "reed switch or Hall-effect sensor". Electrically
+identical input handling in wheel_sensor.c.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-SYS-001
+
+[REQUIREMENT]
+UID: REQ-HW-012
+TITLE: Wheel sensor GPIO connection
+STATEMENT: >>>
+The wheel sensor SHALL be connected to a GPIO pin defined by the
+devicetree property wheel-sensor-gpios (controller gpio0, pin index 8,
+in the current rpi_pico.overlay).
+<<<
+STATUS: Unresolved
+RATIONALE: >>>
+Conflicting sources: the draft spec and AGENTS.md state "GPIO pin 16
+(GPIO0 pin 8)"; the overlay comment says "GPIO pin 16" while configuring
+gpio0 pin 8 (GPIO8 on RP2040). The devicetree is taken as authoritative;
+documentation must be corrected or the intended physical pin confirmed.
+Note the SD card CS also uses gpio0 pin 16, so "GPIO16" for the wheel
+sensor would additionally be a pin-use conflict.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-SYS-001
+
+[REQUIREMENT]
+UID: REQ-HW-013
+TITLE: Wheel sensor configuration
+STATEMENT: >>>
+The wheel sensor input SHALL use ACTIVE_LOW configuration with internal
+PULL_UP resistor, as specified in the devicetree.
+<<<
+STATUS: Confirmed
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-SYS-001
+
+[REQUIREMENT]
+UID: REQ-HW-020
+TITLE: Button count
+STATEMENT: >>>
+The system SHALL provide two user buttons for configuration and display
+navigation.
+<<<
+STATUS: Confirmed
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-SYS-002
+- TYPE: Parent
+  VALUE: REQ-SYS-003
+
+[REQUIREMENT]
+UID: REQ-HW-021
+TITLE: Button 1 connection
+STATEMENT: >>>
+Button 1 SHALL be connected to the GPIO pin defined by devicetree
+property button1-gpios (controller gpio0, pin index 9, in the current
+rpi_pico.overlay).
+<<<
+STATUS: Unresolved
+RATIONALE: >>>
+Same numbering conflict as REQ-HW-012: AGENTS.md claims "GPIO0 pin 9
+(GPIO 17 on Pico)"; on RP2040 gpio0 pin 9 is GPIO9. Devicetree treated
+as authoritative; physical pin must be confirmed in documentation.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-SYS-002
+- TYPE: Parent
+  VALUE: REQ-SYS-003
+
+[REQUIREMENT]
+UID: REQ-HW-022
+TITLE: Button 2 connection
+STATEMENT: >>>
+Button 2 SHALL be connected to the GPIO pin defined by devicetree
+property button2-gpios (controller gpio0, pin index 10, in the current
+rpi_pico.overlay).
+<<<
+STATUS: Unresolved
+RATIONALE: >>>
+Same numbering conflict as REQ-HW-012/021 (AGENTS.md: "GPIO 18";
+devicetree: gpio0 pin 10 = GPIO10).
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-SYS-002
+- TYPE: Parent
+  VALUE: REQ-SYS-003
+
+[REQUIREMENT]
+UID: REQ-HW-023
+TITLE: Button configuration
+STATEMENT: >>>
+Both buttons SHALL use ACTIVE_LOW configuration with internal PULL_UP
+resistors, and SHALL generate interrupts on the active (press) edge.
+<<<
+STATUS: Confirmed
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-SYS-002
+- TYPE: Parent
+  VALUE: REQ-SYS-003
+
+[REQUIREMENT]
+UID: REQ-HW-030
+TITLE: Display support
+STATEMENT: >>>
+The system SHALL support a monochrome SH1106 OLED display with 128x64
+pixel resolution at I2C bus address 0x3C.
+<<<
+STATUS: Confirmed
+COMMENT: >>>
+Driven through the SSD1306-compatible Zephyr display driver
+(CONFIG_SSD1306) and the character framebuffer (CFB) with the default
+font. boards/rpi_pico.overlay: sh1106@3c, width 128, height 64,
+segment-remap, com-invdir, and further SH1106-specific parameters.
+Kconfig DISPLAY_ENABLED implies DISPLAY, SSD1306, CHARACTER_FRAMEBUFFER,
+I2C.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-SYS-003
+
+[REQUIREMENT]
+UID: REQ-HW-031
+TITLE: Display interface
+STATEMENT: >>>
+The display SHALL be connected via the I2C0 interface at 400 kHz bus
+speed.
+<<<
+STATUS: Confirmed
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-SYS-003
+
+[REQUIREMENT]
+UID: REQ-HW-040
+TITLE: Battery ADC channel
+STATEMENT: >>>
+The system SHALL monitor battery voltage via ADC channel 0 (GPIO 26 on
+the Raspberry Pi Pico), acquired through the devicetree io-channels
+property of the zephyr,user node.
+<<<
+STATUS: Confirmed
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-SYS-005
+
+[REQUIREMENT]
+UID: REQ-HW-041
+TITLE: ADC resolution
+STATEMENT: >>>
+The ADC SHALL use 12-bit resolution for battery voltage measurement.
+<<<
+STATUS: Confirmed
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-SYS-005
+
+[REQUIREMENT]
+UID: REQ-HW-042
+TITLE: Voltage divider circuit
+STATEMENT: >>>
+The system SHALL use a resistive voltage divider for battery monitoring:
+R1 = 100 kOhm from battery positive to the ADC input and R2 = 200 kOhm
+from the ADC input to ground, giving V_adc = V_battery * 2/3. The
+battery voltage SHALL be recovered in software as
+V_battery = V_adc * 3/2 (divider ratio 3/2).
+<<<
+STATUS: Confirmed
+COMMENT: >>>
+schema.md documents the divider; app.h defines
+VOLTAGE_DIVIDER_RATIO = 3/2.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-SYS-005
+
+[REQUIREMENT]
+UID: REQ-HW-043
+TITLE: Battery power supply
+STATEMENT: >>>
+The system SHALL be powered from a 3 V battery pack (2x AA) connected to
+VSYS, and the monitored battery voltage SHALL be that of this pack.
+<<<
+STATUS: Confirmed
+COMMENT: >>>
+schema.md: battery to VSYS (pin 39), GND (pin 38); 2xAA per
+BATTERY_MIN_V/BATTERY_MAX_V comments.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-SYS-005
+
+[REQUIREMENT]
+UID: REQ-HW-044
+TITLE: ADC reference voltage
+STATEMENT: >>>
+Battery conversion SHALL assume a 3.3 V ADC reference voltage
+(RP2040 internal reference).
+<<<
+STATUS: Confirmed
+COMMENT: >>>
+See REQ-SW-411 for the unresolved accuracy tolerance of this reference.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-SYS-005
+
+[REQUIREMENT]
+UID: REQ-HW-050
+TITLE: SD card interface
+STATEMENT: >>>
+The system SHALL support SD card storage via an SPI interface with a
+Zephyr SDHC SPI slot device (devicetree node sdhc0) at a maximum SPI
+clock of 24 MHz, using the SDMMC disk stack with disk name "SD".
+<<<
+STATUS: Unresolved
+RATIONALE: >>>
+Bus conflict: draft spec and AGENTS.md require SPI1, but
+rpi_pico.overlay instantiates sdhc0 on spi0. The devicetree is treated
+as authoritative; the intended bus must be confirmed and the documents
+reconciled.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-SYS-004
+
+[REQUIREMENT]
+UID: REQ-HW-051
+TITLE: SD card chip select
+STATEMENT: >>>
+The SD card chip select (CS) SHALL be connected to the GPIO pin given by
+the cs-gpios property of the SPI controller node (gpio0 pin 16 in the
+current rpi_pico.overlay), active low.
+<<<
+STATUS: Unresolved
+RATIONALE: >>>
+Pin conflict: draft spec and AGENTS.md state CS on GPIO 17; overlay uses
+gpio0 pin 16 (GPIO16). Devicetree treated as authoritative; intended pin
+must be confirmed. Note this is the same pin number that AGENTS.md
+claims for the wheel sensor (see REQ-HW-012).
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-SYS-004
+
+[REQUIREMENT]
+UID: REQ-HW-052
+TITLE: NVS storage
+STATEMENT: >>>
+The system SHALL use Non-Volatile Storage (NVS) via the Zephyr settings
+subsystem for persistent configuration.
+<<<
+STATUS: Confirmed
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-SYS-002
+
+[REQUIREMENT]
+UID: REQ-HW-053
+TITLE: Storage partition
+STATEMENT: >>>
+The system SHALL reserve a 16 KB storage partition at offset 0x20000 of
+the internal flash for NVS settings.
+<<<
+STATUS: Confirmed
+COMMENT: >>>
+rpi_pico.overlay: storage_partition reg = <0x00020000 0x00004000>.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-SYS-002
+
+[REQUIREMENT]
+UID: REQ-HW-060
+TITLE: Native simulation hardware model
+STATEMENT: >>>
+On native_sim the application SHALL use emulated GPIO and ADC devices
+providing the same zephyr,user properties (wheel-sensor-gpios,
+button1-gpios, button2-gpios, io-channels), and display emulation SHALL
+be disabled.
+<<<
+STATUS: Confirmed
+COMMENT: >>>
+boards/native_sim_64.overlay and native_sim.conf (GPIO_EMUL, ADC_EMUL,
+DISPLAY=n, UART over PTY).
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-SYS-006
+
+[[/SECTION]]
+
+[[SECTION]]
+TITLE: Detailed Requirements - Software
+
+[[SECTION]]
+TITLE: Application framework and coordination
 
 [REQUIREMENT]
 UID: REQ-SW-001
-TITLE: Operating System
+TITLE: Operating system and entry point
 STATEMENT: >>>
-The system SHALL run on the Zephyr RTOS, version 4.5.0.
+The system SHALL run on the Zephyr RTOS, version 4.5.0. The application
+entry point main() SHALL delegate to a single application coordination
+function app_run().
 <<<
+STATUS: Confirmed
+COMMENT: >>>
+Zephyr checkout VERSION file confirms 4.5.0. Platform constraint: no
+parent requirement.
+<<<
+
+[REQUIREMENT]
+UID: REQ-SW-002
+TITLE: Initialization order
+STATEMENT: >>>
+At startup the application SHALL initialize subsystems in the following
+order: storage/NVS settings (loading the wheel diameter), console
+initialization output, display (showing the startup banner), SD card and
+log file, battery ADC (when enabled), wheel sensor GPIO, and buttons.
+<<<
+STATUS: Confirmed
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-SYS-001
+- TYPE: Parent
+  VALUE: REQ-SYS-002
+- TYPE: Parent
+  VALUE: REQ-SYS-004
+- TYPE: Parent
+  VALUE: REQ-SYS-005
+
+[REQUIREMENT]
+UID: REQ-SW-003
+TITLE: Periodic main loop
+STATEMENT: >>>
+The application SHALL execute its main loop once every
+REPORT_INTERVAL_MS = 1000 ms, performing battery result polling, deferred
+button message handling, speed/distance calculation, console output, SD
+logging, and display update.
+<<<
+STATUS: Confirmed
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-SYS-001
+
+[REQUIREMENT]
+UID: REQ-SW-004
+TITLE: Graceful degradation
+STATEMENT: >>>
+Initialization failures of the display, SD card, battery monitor, or
+buttons SHALL be logged as warnings and the application SHALL continue
+operating without the failed subsystem. Failure of the storage/NVS
+subsystem or the wheel sensor SHALL be treated as fatal at startup.
+<<<
+STATUS: Confirmed
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-SYS-001
+- TYPE: Parent
+  VALUE: REQ-SYS-003
+- TYPE: Parent
+  VALUE: REQ-SYS-004
+- TYPE: Parent
+  VALUE: REQ-SYS-005
+
+[REQUIREMENT]
+UID: REQ-SW-005
+TITLE: Per-interval speed and distance update
+STATEMENT: >>>
+Once per report interval the application SHALL atomically read the wheel
+revolution counter, calculate current speed and accumulated distance
+using the configured wheel diameter, and update the runtime state.
+<<<
+STATUS: Confirmed
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-SYS-001
+
+[REQUIREMENT]
+UID: REQ-SW-006
+TITLE: Deferred state updates
+STATEMENT: >>>
+Settings persistence and display refresh SHALL be deferred out of
+interrupt context. The deferred handler SHALL save the wheel diameter
+when a save is pending and SHALL re-render the display only when the
+rendered state has changed.
+<<<
+STATUS: Confirmed
+COMMENT: >>>
+Implemented with the Zephyr system work queue (k_work).
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-SYS-002
+- TYPE: Parent
+  VALUE: REQ-SYS-003
+
+[REQUIREMENT]
+UID: REQ-SW-007
+TITLE: Average speed tracking
+STATEMENT: >>>
+The application SHALL track total elapsed time and SHALL compute
+average speed as (total distance / total time) * 3.6, updated once per
+report interval.
+<<<
+STATUS: Confirmed
+COMMENT: >>>
+Semantics of "total time" are unresolved at system level; see
+REQ-SYS-008.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-SYS-003
+- TYPE: Parent
+  VALUE: REQ-SYS-008
+
+[REQUIREMENT]
+UID: REQ-SW-008
+TITLE: Settings mode suspension
+STATEMENT: >>>
+While settings mode is active the application SHALL suspend speed
+calculation, console status output, and SD logging, and SHALL continue
+to update the display.
+<<<
+STATUS: Confirmed
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-SYS-002
+- TYPE: Parent
+  VALUE: REQ-SYS-003
+
+[[/SECTION]]
+
+[[SECTION]]
+TITLE: Wheel sensor input
+
+[REQUIREMENT]
+UID: REQ-SW-101
+TITLE: Interrupt-driven revolution detection
+STATEMENT: >>>
+The wheel sensor SHALL be configured as a GPIO input with an interrupt on
+the active edge (edge-to-active), producing exactly one counted pulse per
+magnet pass.
+<<<
+STATUS: Confirmed
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-SYS-001
+
+[REQUIREMENT]
+UID: REQ-SW-102
+TITLE: Initialization and readiness check
+STATEMENT: >>>
+Wheel sensor initialization SHALL verify device readiness and SHALL
+return a negative errno (-ENODEV or the GPIO configuration error) on
+failure without installing callbacks.
+<<<
+STATUS: Confirmed
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-SYS-001
+
+[REQUIREMENT]
+UID: REQ-SW-103
+TITLE: Sensor debounce
+STATEMENT: >>>
+The ISR SHALL reject any trigger edge that occurs within DEBOUNCE_MS =
+50 ms of the previous accepted or rejected edge, and SHALL reset the
+debounce window on every edge seen, so that late bounce edges cannot
+register as an additional revolution.
+<<<
+STATUS: Confirmed
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-SYS-001
+- TYPE: Parent
+  VALUE: REQ-SYS-010
+
+[REQUIREMENT]
+UID: REQ-SW-104
+TITLE: Atomic revolution counting
+STATEMENT: >>>
+The ISR SHALL increment the revolution counter atomically; the counter
+SHALL be shared between the ISR and the main thread without additional
+locking.
+<<<
+STATUS: Confirmed
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-SYS-001
+
+[REQUIREMENT]
+UID: REQ-SW-105
+TITLE: Non-blocking count access
+STATEMENT: >>>
+The main thread SHALL read the revolution counter with an atomic get
+operation that does not block or reset the counter.
+<<<
+STATUS: Confirmed
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-SYS-001
+
+[REQUIREMENT]
+UID: REQ-SW-106
+TITLE: Monotonic counter
+STATEMENT: >>>
+The revolution counter SHALL be monotonically non-decreasing during
+operation; it SHALL NOT be reset except by system restart.
+<<<
+STATUS: Confirmed
+COMMENT: >>>
+Reset behaviour at restart ties into the unresolved trip-data lifetime;
+see REQ-SYS-007.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-SYS-001
+- TYPE: Parent
+  VALUE: REQ-SYS-007
+
+[REQUIREMENT]
+UID: REQ-SW-107
+TITLE: ISR safety
+STATEMENT: >>>
+The sensor ISR SHALL only perform a timestamp read, comparison, and
+atomic increment; it SHALL NOT call blocking APIs or touch the
+filesystem, display, or console.
+<<<
+STATUS: Confirmed
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-SYS-001
+
+[[/SECTION]]
+
+[[SECTION]]
+TITLE: Speed and distance calculation
+
+[REQUIREMENT]
+UID: REQ-SW-201
+TITLE: Wheel circumference
+STATEMENT: >>>
+The wheel circumference in meters SHALL be calculated as
+pi * (diameter_cm / 100), i.e. circumference_m = PI * diameter_cm / 100.
+<<<
+STATUS: Confirmed
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-SYS-001
+
+[REQUIREMENT]
+UID: REQ-SW-202
+TITLE: Distance from revolutions
+STATEMENT: >>>
+Distance in meters SHALL be calculated as revolution count multiplied by
+wheel circumference in meters.
+<<<
+STATUS: Confirmed
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-SYS-001
+
+[REQUIREMENT]
+UID: REQ-SW-203
+TITLE: Speed from distance and time
+STATEMENT: >>>
+Speed in km/h SHALL be calculated as (distance_m / time_s) * 3.6.
+<<<
+STATUS: Confirmed
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-SYS-001
+
+[REQUIREMENT]
+UID: REQ-SW-204
+TITLE: Interval speed update
+STATEMENT: >>>
+The speed for each report interval SHALL be calculated from the delta of
+the revolution count since the previous interval and the interval
+duration.
+<<<
+STATUS: Confirmed
+COMMENT: >>>
+Quantization consequences are unresolved at system level; see
+REQ-SYS-009.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-SYS-001
+- TYPE: Parent
+  VALUE: REQ-SYS-009
+
+[REQUIREMENT]
+UID: REQ-SW-205
+TITLE: Total distance update
+STATEMENT: >>>
+Total distance SHALL be computed as current total revolution count
+multiplied by wheel circumference, truncated to whole meters.
+<<<
+STATUS: Unresolved
+RATIONALE: >>>
+Retroactive rescaling: because total distance is recomputed from the
+full revolution count with the current diameter, changing the wheel
+diameter retroactively rescales all previously accumulated distance.
+Whether distance shall instead accumulate incrementally per interval
+(making diameter changes apply only to future distance) must be decided.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-SYS-001
+- TYPE: Parent
+  VALUE: REQ-SYS-007
+
+[REQUIREMENT]
+UID: REQ-SW-206
+TITLE: Invalid time guard
+STATEMENT: >>>
+Speed calculation SHALL return 0.0 km/h when the time interval is zero
+or negative.
+<<<
+STATUS: Confirmed
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-SYS-001
+
+[REQUIREMENT]
+UID: REQ-SW-207
+TITLE: Pure calculation functions
+STATEMENT: >>>
+Speed and distance calculation SHALL be implemented as pure functions
+with no hardware or shared-state dependencies, taking snapshot values as
+inputs and returning results through output parameters.
+<<<
+STATUS: Confirmed
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-SYS-001
+- TYPE: Parent
+  VALUE: REQ-SYS-011
+
+[REQUIREMENT]
+UID: REQ-SW-208
+TITLE: Thread safety of calculations
+STATEMENT: >>>
+Calculation functions SHALL NOT modify state shared with ISRs and SHALL
+be safe to call from the main loop.
+<<<
+STATUS: Confirmed
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-SYS-001
+
+[REQUIREMENT]
+UID: REQ-SW-209
+TITLE: Long-distance numeric precision
+STATEMENT: >>>
+Distance and speed calculations SHALL remain accurate over the intended
+lifetime of a device. The current single-precision (float) intermediate
+computation loses precision above approximately 2^24 (~16.7 million)
+revolutions (~52 km at 66 cm diameter); the required numeric precision
+(or a 64-bit intermediate) MUST be decided.
+<<<
+STATUS: Unresolved
+RATIONALE: >>>
+Known implementation FIXME (speed_calculator.c) deferred; no requirement
+in any source document bounds maximum trip length or required distance
+accuracy.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-SYS-001
+- TYPE: Parent
+  VALUE: REQ-SYS-007
+
+[[/SECTION]]
+
+[[SECTION]]
+TITLE: Button input and settings mode
+
+[REQUIREMENT]
+UID: REQ-SW-301
+TITLE: Button debounce
+STATEMENT: >>>
+All button edges SHALL be debounced with DEBOUNCE_MS = 50 ms; any edge
+within the window of the previous edge SHALL be ignored and SHALL reset
+the debounce window.
+<<<
+STATUS: Confirmed
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-SYS-002
+- TYPE: Parent
+  VALUE: REQ-SYS-003
+
+[REQUIREMENT]
+UID: REQ-SW-302
+TITLE: Button interrupts
+STATEMENT: >>>
+Both buttons SHALL generate interrupts on the active edge and SHALL be
+serviced by a unified callback that identifies the button via callback
+context.
+<<<
+STATUS: Confirmed
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-SYS-002
+- TYPE: Parent
+  VALUE: REQ-SYS-003
+
+[REQUIREMENT]
+UID: REQ-SW-303
+TITLE: Button initialization
+STATEMENT: >>>
+Button initialization SHALL verify device readiness, configure both
+pins as inputs with interrupts, and register callbacks; failure SHALL
+return a negative errno and the application SHALL continue without
+buttons.
+<<<
+STATUS: Confirmed
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-SYS-002
+- TYPE: Parent
+  VALUE: REQ-SYS-003
+
+[REQUIREMENT]
+UID: REQ-SW-304
+TITLE: Settings mode toggle
+STATEMENT: >>>
+A double-press of button 1 (two presses within MODE_SWITCH_DELAY_MS =
+500 ms) SHALL toggle settings mode.
+<<<
+STATUS: Confirmed
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-SYS-002
+
+[REQUIREMENT]
+UID: REQ-SW-305
+TITLE: Diameter increment
+STATEMENT: >>>
+In settings mode, a single press of button 1 SHALL increment the wheel
+diameter by 1 cm, clamped to MAX_WHEEL_DIAMETER_CM = 100.
+<<<
+STATUS: Confirmed
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-SYS-002
+
+[REQUIREMENT]
+UID: REQ-SW-306
+TITLE: Diameter decrement
+STATEMENT: >>>
+In settings mode, a single press of button 2 SHALL decrement the wheel
+diameter by 1 cm, clamped to MIN_WHEEL_DIAMETER_CM = 10.
+<<<
+STATUS: Confirmed
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-SYS-002
+
+[REQUIREMENT]
+UID: REQ-SW-307
+TITLE: Display page cycling
+STATEMENT: >>>
+In normal mode, a single press of button 2 SHALL cycle the display page
+in the order Speed, Avg Speed, Distance, Battery, wrapping back to
+Speed.
+<<<
+STATUS: Confirmed
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-SYS-003
+
+[REQUIREMENT]
+UID: REQ-SW-308
+TITLE: Button 1 in normal mode
+STATEMENT: >>>
+In normal mode, a single press of button 1 SHALL have no effect on
+application state.
+<<<
+STATUS: Confirmed
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-SYS-002
+
+[REQUIREMENT]
+UID: REQ-SW-309
+TITLE: Deferred console reporting
+STATEMENT: >>>
+Diameter changes and settings mode transitions SHALL be flagged by the
+ISR-side handler and reported on the console by the main thread, not from
+interrupt context.
+<<<
+STATUS: Confirmed
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-SYS-002
+- TYPE: Parent
+  VALUE: REQ-SYS-012
+
+[REQUIREMENT]
+UID: REQ-SW-310
+TITLE: Display page state
+STATEMENT: >>>
+The currently selected display page SHALL be stored in button state and
+SHALL default to the Speed page at startup.
+<<<
+STATUS: Confirmed
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-SYS-003
+
+[REQUIREMENT]
+UID: REQ-SW-311
+TITLE: Diameter save on settings exit
+STATEMENT: >>>
+Leaving settings mode (by a further double-press of button 1) SHALL mark
+the wheel diameter as pending save; the main thread SHALL persist it to
+NVS.
+<<<
+STATUS: Confirmed
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-SYS-002
+
+[REQUIREMENT]
+UID: REQ-SW-312
+TITLE: Unsaved settings on power loss
+STATEMENT: >>>
+Diameter adjustments SHALL be persisted only when settings mode is
+exited; power loss while in settings mode discards the adjustment. If
+settings MUST be durable even when interrupted, this behaviour MUST be
+changed and re-specified.
+<<<
+STATUS: Unresolved
+RATIONALE: >>>
+Implementation sets save_wheel_diameter_pending only on settings-mode
+exit. Also flagged in REVIEW_FINDINGS 5.1/5.3: the button ISR writes the
+shared wheel config directly and diameter is stored in two places;
+an event/callback design was recommended but not yet required by any
+document.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-SYS-002
+
+[[/SECTION]]
+
+[[SECTION]]
+TITLE: Battery monitoring
+
+[REQUIREMENT]
+UID: REQ-SW-401
+TITLE: Battery initialization
+STATEMENT: >>>
+Battery monitoring initialization SHALL verify ADC device readiness and
+prepare asynchronous-read support; on failure it SHALL return a negative
+errno and the application SHALL continue without battery data.
+<<<
+STATUS: Confirmed
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-SYS-005
+
+[REQUIREMENT]
+UID: REQ-SW-402
+TITLE: Asynchronous ADC acquisition
+STATEMENT: >>>
+Battery voltage acquisition SHALL be asynchronous: the main loop SHALL
+start a conversion, poll for completion without blocking, and process
+the result when complete. A conversion in progress SHALL return -EBUSY.
+<<<
+STATUS: Confirmed
+COMMENT: >>>
+Implemented with adc_read_async_dt (CONFIG_ADC_ASYNC); introduced to
+avoid blocking the main loop (commit history: switch from synchronous
+to async ADC).
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-SYS-001
+- TYPE: Parent
+  VALUE: REQ-SYS-005
+
+[REQUIREMENT]
+UID: REQ-SW-403
+TITLE: ADC to voltage conversion
+STATEMENT: >>>
+The ADC raw value SHALL be converted to ADC input voltage as
+V_adc = (raw * 3.3) / 4095 for the 12-bit converter.
+<<<
+STATUS: Confirmed
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-SYS-005
+
+[REQUIREMENT]
+UID: REQ-SW-404
+TITLE: Divider compensation
+STATEMENT: >>>
+The battery voltage SHALL be computed from the ADC input voltage by
+applying the voltage divider ratio 3/2 (V_battery = V_adc * 3/2).
+<<<
+STATUS: Confirmed
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-SYS-005
+
+[REQUIREMENT]
+UID: REQ-SW-405
+TITLE: 12-bit conversion
+STATEMENT: >>>
+All battery conversions SHALL assume 12-bit ADC resolution (maximum raw
+value 4095).
+<<<
+STATUS: Confirmed
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-SYS-005
+
+[REQUIREMENT]
+UID: REQ-SW-406
+TITLE: Linear charge model
+STATEMENT: >>>
+Battery percentage SHALL use a linear approximation over the pack
+voltage range BATTERY_MIN_V = 2.0 V to BATTERY_MAX_V = 3.0 V (2x AA):
+percentage = (V - 2.0) / (3.0 - 2.0) * 100.
+<<<
+STATUS: Confirmed
+COMMENT: >>>
+A crude linearization for alkaline cells; see REQ-SW-411 for the
+unresolved accuracy requirement.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-SYS-005
+
+[REQUIREMENT]
+UID: REQ-SW-407
+TITLE: Depleted battery level
+STATEMENT: >>>
+Voltages at or below 2.0 V SHALL be reported as 0 percent.
+<<<
+STATUS: Confirmed
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-SYS-005
+
+[REQUIREMENT]
+UID: REQ-SW-408
+TITLE: Full battery level
+STATEMENT: >>>
+Voltages at or above 3.0 V SHALL be reported as 100 percent.
+<<<
+STATUS: Confirmed
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-SYS-005
+
+[REQUIREMENT]
+UID: REQ-SW-409
+TITLE: Percentage clamping
+STATEMENT: >>>
+The computed percentage SHALL be clamped to the range 0 to 100 before
+use.
+<<<
+STATUS: Confirmed
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-SYS-005
+
+[REQUIREMENT]
+UID: REQ-SW-410
+TITLE: Poll-based completion processing
+STATEMENT: >>>
+The main loop SHALL poll read completion each report interval; on
+completion it SHALL mark the battery state valid, store the percentage,
+and report it on the console. When no read is in progress, completion
+polling SHALL return false and result processing SHALL return -EAGAIN.
+<<<
+STATUS: Confirmed
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-SYS-005
+
+[REQUIREMENT]
+UID: REQ-SW-411
+TITLE: Measurement accuracy
+STATEMENT: >>>
+The REQUIRED accuracy of the battery voltage/percentage indication is
+NOT specified. The implementation hardcodes a 3.3 V ADC reference that
+can vary by +/- 1-2 percent on RP2040, causing a systematic offset.
+An accuracy/tolerance requirement (and any calibration, e.g. reading
+the RP2040 Vref calibration data) MUST be decided.
+<<<
+STATUS: Unresolved
+RATIONALE: >>>
+Noted in battery.c code comments; no source document specifies battery
+measurement accuracy.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-SYS-005
+
+[REQUIREMENT]
+UID: REQ-SW-412
+TITLE: Sampling cadence
+STATEMENT: >>>
+When battery monitoring is enabled, a new asynchronous conversion SHALL
+be started once every BATTERY_SAMPLE_INTERVAL_S = 60 s, driven by the
+main loop interval counter.
+<<<
+STATUS: Confirmed
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-SYS-005
+
+[[/SECTION]]
+
+[[SECTION]]
+TITLE: Display output
+
+[REQUIREMENT]
+UID: REQ-SW-501
+TITLE: Page layout and change detection
+STATEMENT: >>>
+In normal mode the display SHALL render a page as: heading line,
+separator line, and data line, positioned on consecutive font-height
+rows. The display SHALL be re-rendered only when the rendered
+application state (mode, page, diameter, speed, average speed, distance,
+battery percentage/validity) has changed since the last render.
+<<<
+STATUS: Confirmed
+COMMENT: >>>
+Change detection via a state snapshot compared field-wise; avoids
+redrawing identical frames.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-SYS-003
+
+[REQUIREMENT]
+UID: REQ-SW-502
+TITLE: Display pages
+STATEMENT: >>>
+The display SHALL provide four pages: Speed (current speed in km/h),
+Avg Speed (average speed in km/h), Distance (total distance in meters),
+and Battery (battery percentage), selected per REQ-SW-307.
+<<<
+STATUS: Confirmed
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-SYS-003
+
+[REQUIREMENT]
+UID: REQ-SW-503
+TITLE: Settings mode screen
+STATEMENT: >>>
+In settings mode the display SHALL show a settings screen consisting of
+a title, the current wheel diameter in cm, and usage hints for the
+increment/decrement and exit controls.
+<<<
+STATUS: Confirmed
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-SYS-002
+- TYPE: Parent
+  VALUE: REQ-SYS-003
+
+[REQUIREMENT]
+UID: REQ-SW-504
+TITLE: Speed display format
+STATEMENT: >>>
+Speed and average speed SHALL be displayed as "X.Y km/h" with one
+decimal digit; the fractional digit SHALL be clamped to 9.
+<<<
+STATUS: Confirmed
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-SYS-003
+
+[REQUIREMENT]
+UID: REQ-SW-505
+TITLE: Distance display format
+STATEMENT: >>>
+Distance SHALL be displayed in whole meters as "N m".
+<<<
+STATUS: Confirmed
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-SYS-003
+
+[REQUIREMENT]
+UID: REQ-SW-506
+TITLE: Battery page fallback
+STATEMENT: >>>
+The Battery page SHALL display the charge percentage when battery data is
+valid, and "N/A" when battery monitoring is disabled or no valid reading
+exists.
+<<<
+STATUS: Confirmed
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-SYS-003
+- TYPE: Parent
+  VALUE: REQ-SYS-005
+
+[REQUIREMENT]
+UID: REQ-SW-507
+TITLE: Battery charge icon
+STATEMENT: >>>
+On the Battery page, when battery data is valid, the display SHALL draw
+a 5-level battery icon (12x8 bitmap) with levels selected by percentage:
+empty (<=10), low (<=35), half (<=60), high (<=85), full (>85). The icon
+SHALL NOT be drawn on other pages or in settings mode.
+<<<
+STATUS: Confirmed
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-SYS-003
+- TYPE: Parent
+  VALUE: REQ-SYS-005
+
+[REQUIREMENT]
+UID: REQ-SW-508
+TITLE: Display initialization
+STATEMENT: >>>
+Display initialization SHALL select a supported monochrome pixel format,
+initialize the character framebuffer, select the default (first) font,
+determine the font height, and disable blanking. On failure it SHALL
+return a negative errno and the application SHALL continue without a
+display.
+<<<
+STATUS: Confirmed
+COMMENT: >>>
+Implementation detail: pixel format MONO10 preferred with MONO01
+fallback (display_set_pixel_format), cfb_framebuffer_init, font index 0,
+display_blanking_off.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-SYS-003
+
+[REQUIREMENT]
+UID: REQ-SW-509
+TITLE: Display availability
+STATEMENT: >>>
+Rendering SHALL be skipped whenever the display is not initialized or
+unavailable; availability SHALL be queryable by the application.
+<<<
+STATUS: Confirmed
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-SYS-003
+
+[REQUIREMENT]
+UID: REQ-SW-510
+TITLE: Startup banner
+STATEMENT: >>>
+During module initialization the display SHALL show a startup banner
+containing the application name and version in the form
+"v<major>.<minor>", derived from the application version configuration.
+<<<
+STATUS: Confirmed
+COMMENT: >>>
+CONFIG_APP_VERSION_MAJOR / CONFIG_APP_VERSION_MINOR (defaults 1/0).
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-SYS-003
+
+[[/SECTION]]
+
+[[SECTION]]
+TITLE: Storage, settings, and logging
+
+[REQUIREMENT]
+UID: REQ-SW-601
+TITLE: Persistent wheel diameter setting
+STATEMENT: >>>
+The wheel diameter SHALL be persisted in NVS under a dedicated settings
+key and SHALL be saved when the user exits settings mode.
+<<<
+STATUS: Confirmed
+COMMENT: >>>
+Implementation detail: settings key "wheel_diameter/wheel_diameter".
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-SYS-002
+
+[REQUIREMENT]
+UID: REQ-SW-602
+TITLE: Settings registration and load
+STATEMENT: >>>
+At startup the storage module SHALL initialize the settings subsystem,
+register a handler for the wheel diameter, and load all settings.
+Failure at any of these steps SHALL be treated as fatal at startup.
+<<<
+STATUS: Confirmed
+COMMENT: >>>
+Implementation detail: settings handler registered under the name
+"wheel_diameter".
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-SYS-002
+
+[REQUIREMENT]
+UID: REQ-SW-603
+TITLE: Loaded value validation
+STATEMENT: >>>
+A stored wheel diameter SHALL only be accepted if it is an integer
+within MIN_WHEEL_DIAMETER_CM (10) to MAX_WHEEL_DIAMETER_CM (100) and of
+the expected size; invalid stored values SHALL be rejected with an
+error and SHALL leave the default (66 cm) in effect.
+<<<
+STATUS: Confirmed
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-SYS-002
+
+[REQUIREMENT]
+UID: REQ-SW-604
+TITLE: SD card mount
+STATEMENT: >>>
+When SD card support is enabled, the storage module SHALL obtain the
+SDHC SPI slot device from the devicetree, verify its readiness, and
+mount a FAT filesystem at "/SD:". Mount failure SHALL leave logging
+disabled while the application continues.
+<<<
+STATUS: Confirmed
+COMMENT: >>>
+Implementation detail: devicetree node label sdhc0.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-SYS-004
+
+[REQUIREMENT]
+UID: REQ-SW-605
+TITLE: Log directory creation
+STATEMENT: >>>
+The storage module SHALL create the logs directory on the mounted card
+if it does not exist before opening the log file.
+<<<
+STATUS: Confirmed
+COMMENT: >>>
+Implementation detail: path /SD:/logs.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-SYS-004
+
+[REQUIREMENT]
+UID: REQ-SW-606
+TITLE: Log file open
+STATEMENT: >>>
+The log file SHALL be opened for writing with append and create
+semantics; failure SHALL leave logging disabled while the application
+continues.
+<<<
+STATUS: Confirmed
+COMMENT: >>>
+Implementation detail: path /SD:/logs/app.log, flags FS_O_WRITE |
+FS_O_APPEND | FS_O_CREATE.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-SYS-004
+
+[REQUIREMENT]
+UID: REQ-SW-607
+TITLE: Log record format
+STATEMENT: >>>
+Each log record SHALL be a single line in the form:
+[<uptime_ms>] revs=<count>, speed=<speed> km/h, distance=<m> m,
+diameter=<cm>
+and SHALL be written only while logging is available.
+<<<
+STATUS: Confirmed
+COMMENT: >>>
+Implementation detail: line buffer LOG_BUFFER_SIZE = 256 characters.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-SYS-004
+
+[REQUIREMENT]
+UID: REQ-SW-608
+TITLE: Log availability check
+STATEMENT: >>>
+Logging SHALL be gated by an availability check (log initialized and
+file open); writes when unavailable SHALL be silently skipped.
+<<<
+STATUS: Confirmed
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-SYS-004
+
+[REQUIREMENT]
+UID: REQ-SW-609
+TITLE: Settings save API
+STATEMENT: >>>
+Saving the wheel diameter SHALL commit the value to NVS in a single
+settings operation; save errors SHALL be logged.
+<<<
+STATUS: Confirmed
+COMMENT: >>>
+Implementation detail: settings_save_one("wheel_diameter/wheel_diameter").
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-SYS-002
+
+[REQUIREMENT]
+UID: REQ-SW-610
+TITLE: Configurable sync interval
+STATEMENT: >>>
+The log file SHALL be synchronized to the SD card only after a
+configurable number of log writes, CONFIG_APP_SD_SYNC_INTERVAL_WRITES
+(default 10). Setting the value to 1 SHALL sync after every write.
+<<<
+STATUS: Confirmed
+COMMENT: >>>
+Trades SD card wear/latency against potential data loss on power
+failure between syncs (see REQ-SW-611).
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-SYS-004
+
+[REQUIREMENT]
+UID: REQ-SW-611
+TITLE: Log file growth and rotation
+STATEMENT: >>>
+The behaviour of the log file at unbounded growth (rotation, size
+limit, or archival) is NOT specified; the current implementation appends
+indefinitely until the card is full. A log lifecycle requirement MUST be
+decided.
+<<<
+STATUS: Unresolved
+RATIONALE: >>>
+No source document specifies log rotation or a maximum log size;
+long-term deployment would eventually exhaust card space or FAT limits.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-SYS-004
+
+[[/SECTION]]
+
+[[SECTION]]
+TITLE: Console output
+
+[REQUIREMENT]
+UID: REQ-SW-701
+TITLE: Periodic status output
+STATEMENT: >>>
+Once per report interval the console SHALL report the revolution count,
+current speed, total distance, and configured wheel diameter in a single
+status line.
+<<<
+STATUS: Confirmed
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-SYS-012
+
+[REQUIREMENT]
+UID: REQ-SW-702
+TITLE: Console speed format
+STATEMENT: >>>
+Console speed SHALL be printed as "X.Y km/h" with one decimal digit,
+fraction clamped to 9.
+<<<
+STATUS: Confirmed
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-SYS-012
+
+[REQUIREMENT]
+UID: REQ-SW-703
+TITLE: Logging subsystem usage
+STATEMENT: >>>
+All console output SHALL be emitted through the Zephyr logging
+subsystem with registered per-module log levels; periodic status output
+SHALL be emitted at debug level and user-event messages at info level.
+<<<
+STATUS: Confirmed
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-SYS-012
+
+[REQUIREMENT]
+UID: REQ-SW-704
+TITLE: Centralized console module
+STATEMENT: >>>
+All console output SHALL be centralized in the console output module so
+that output can be redirected or disabled for testing without changes
+elsewhere.
+<<<
+STATUS: Confirmed
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-SYS-012
+
+[REQUIREMENT]
+UID: REQ-SW-705
+TITLE: Initialization messages
+STATEMENT: >>>
+After the console is ready, the application SHALL announce the loaded
+wheel diameter, that the wheel sensor is ready, and the hint for
+entering settings mode.
+<<<
+STATUS: Confirmed
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-SYS-012
+
+[REQUIREMENT]
+UID: REQ-SW-706
+TITLE: Settings mode messages
+STATEMENT: >>>
+Entering settings mode SHALL log the current diameter; exiting settings
+mode SHALL log the final diameter.
+<<<
+STATUS: Confirmed
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-SYS-012
+
+[REQUIREMENT]
+UID: REQ-SW-707
+TITLE: Diameter change message
+STATEMENT: >>>
+Each diameter adjustment SHALL be logged with the new value.
+<<<
+STATUS: Confirmed
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-SYS-012
+
+[REQUIREMENT]
+UID: REQ-SW-708
+TITLE: Battery message
+STATEMENT: >>>
+Each completed battery sample SHALL be logged as a percentage.
+<<<
+STATUS: Confirmed
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-SYS-012
+
+[REQUIREMENT]
+UID: REQ-SW-709
+TITLE: Console readiness wait
+STATEMENT: >>>
+Console initialization SHALL wait for the console device to become
+ready. The current implementation additionally waits a fixed 2 s for
+the USB CDC-ACM host enumeration, blocking startup; whether this
+bounded wait is acceptable, and its exact maximum, is NOT specified.
+<<<
+STATUS: Unresolved
+RATIONALE: >>>
+REVIEW_FINDINGS 3.4 flags the hardcoded k_sleep(2000); no requirement
+defines startup latency or the enumeration-wait policy.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-SYS-012
+
+[[/SECTION]]
+
+[[SECTION]]
+TITLE: Simulation shell
+
+[REQUIREMENT]
+UID: REQ-SW-801
+TITLE: Simulation feature gating
+STATEMENT: >>>
+Simulation shell commands SHALL be compiled only when
+CONFIG_APP_SIMULATION is enabled, which SHALL depend on emulated GPIO
+and/or ADC being available (native_sim). The commands SHALL operate
+exclusively through the emulator APIs on the same devicetree nodes as
+the real hardware.
+<<<
+STATUS: Confirmed
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-SYS-006
+
+[REQUIREMENT]
+UID: REQ-SW-802
+TITLE: Reed switch simulation
+STATEMENT: >>>
+The command "sim reed" SHALL toggle the emulated wheel sensor input once
+and report the new state.
+<<<
+STATUS: Confirmed
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-SYS-006
+
+[REQUIREMENT]
+UID: REQ-SW-803
+TITLE: Wheel revolution simulation
+STATEMENT: >>>
+The command "sim wheel [count] [interval_ms]" SHALL generate the given
+number of wheel sensor pulses (default 10) at the given interval in
+milliseconds (default 500) and SHALL report completion.
+<<<
+STATUS: Confirmed
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-SYS-006
+
+[REQUIREMENT]
+UID: REQ-SW-804
+TITLE: Button press simulation
+STATEMENT: >>>
+The commands "sim button1" and "sim button2" SHALL each generate one
+emulated button press (a short active pulse) on the corresponding
+button input.
+<<<
+STATUS: Confirmed
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-SYS-006
+
+[REQUIREMENT]
+UID: REQ-SW-805
+TITLE: Battery voltage simulation
+STATEMENT: >>>
+The command "sim battery <millivolts>" SHALL set the emulated ADC
+channel to the given constant value in millivolts, and SHALL validate
+its argument.
+<<<
+STATUS: Confirmed
+COMMENT: >>>
+adc_emul value units have changed across Zephyr releases; the command
+currently passes millivolts through to adc_emul_const_value_set.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-SYS-006
+
+[REQUIREMENT]
+UID: REQ-SW-806
+TITLE: Command registration
+STATEMENT: >>>
+All simulation commands SHALL be registered as subcommands of a single
+"sim" shell command.
+<<<
+STATUS: Confirmed
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-SYS-006
+
+[REQUIREMENT]
+UID: REQ-SW-807
+TITLE: Simulation command non-blocking behaviour
+STATEMENT: >>>
+Simulation commands SHOULD NOT block the shell or other commands for
+their duration. The current "sim wheel" implementation sleeps in the
+shell handler and blocks all other shell commands until the simulated
+ride finishes; whether this is acceptable for the test harness MUST be
+decided.
+<<<
+STATUS: Unresolved
+RATIONALE: >>>
+REVIEW_FINDINGS 3.5; no requirement specifies shell responsiveness
+during simulation.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-SYS-006
+
+[[/SECTION]]
+
+[[/SECTION]]
+
+[[SECTION]]
+TITLE: Detailed Requirements - Verification and Testing
+
+[REQUIREMENT]
+UID: REQ-VER-001
+TITLE: Module unit tests
+STATEMENT: >>>
+Each software module (wheel sensor, buttons, battery, speed calculator,
+display, storage, SD card) SHALL have a ztest-based unit test suite
+buildable and runnable on native_sim/native/64 via Zephyr Twister, with
+mocked hardware dependencies covering success, failure, and edge cases.
+<<<
+STATUS: Confirmed
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-SYS-011
+
+[REQUIREMENT]
+UID: REQ-VER-002
+TITLE: Serial-driven integration tests
+STATEMENT: >>>
+The simulation shell SHALL be exercised by a pytest harness
+(twister_harness Shell) that sends "sim" commands over the simulated
+serial port and asserts application responses; a new "sim" command
+SHALL be accompanied by a test in this harness.
+<<<
+STATUS: Confirmed
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-SYS-006
+- TYPE: Parent
+  VALUE: REQ-SYS-011
+
+[REQUIREMENT]
+UID: REQ-VER-003
+TITLE: Filesystem test realism
+STATEMENT: >>>
+Filesystem (SD card) tests SHALL exercise real filesystem operations
+(mount, open, write, read, sync) rather than only checking string
+formatting or constants.
+<<<
+STATUS: Confirmed
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-SYS-011
+
+[REQUIREMENT]
+UID: REQ-VER-004
+TITLE: Requirement-to-test traceability
+STATEMENT: >>>
+Requirements with an agreed (Confirmed) status SHALL be covered by at
+least one test case, and source files SHALL annotate implementing
+functions with the requirement UIDs they implement (@implements).
+<<<
+STATUS: Unresolved
+RATIONALE: >>>
+Traceability is practised in the codebase (@implements/@tests tags) but
+no mapping exists from requirements to specific test cases, and
+coverage is incomplete (see REQ-VER-005). A decision is required on
+whether full requirement-to-test traceability is a project goal.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-SYS-011
+
+[REQUIREMENT]
+UID: REQ-VER-005
+TITLE: Known test coverage gaps
+STATEMENT: >>>
+The following coverage gaps are acknowledged and MUST be either closed
+or explicitly accepted:
+
+- no dedicated unit tests for the console output module;
+- wheel sensor and battery tests do not exercise real ISR delivery;
+- storage tests do not verify real NVS flash round-trips;
+- the battery asynchronous API (start/poll/finish) has no unit test
+  coverage.
+<<<
+STATUS: Unresolved
+RATIONALE: >>>
+REVIEW_FINDINGS section 2 (testing gaps); acceptance vs closure is a
+project decision.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-SYS-011
 
 [[/SECTION]]
